@@ -1,0 +1,11 @@
+<?php
+declare(strict_types=1);
+
+// Copy file này thành db.local.php (đã nằm trong .gitignore) để ghi đè cấu hình MySQL máy cá nhân.
+return [
+    'host' => '127.0.0.1',
+    'port' => 3306,
+    'name' => 'quan_ly_thu_vien',
+    'username' => 'root',
+    'password' => '',
+];

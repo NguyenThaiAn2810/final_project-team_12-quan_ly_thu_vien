@@ -9,14 +9,23 @@ function db(): PDO
         return $connection;
     }
 
-    // Update these settings for your local MySQL database.
+    // Cấu hình mặc định dùng chung cho cả nhóm.
+    // Nếu máy cá nhân dùng cổng/mật khẩu khác, tạo file db.local.php (copy từ db.local.php.example).
     $config = [
         'host' => '127.0.0.1',
         'port' => 3306,
-        'name' => 'final_course',
+        'name' => 'quan_ly_thu_vien',
         'username' => 'root',
         'password' => '',
     ];
+
+    $localConfigPath = __DIR__ . '/db.local.php';
+    if (is_file($localConfigPath)) {
+        $localConfig = require $localConfigPath;
+        if (is_array($localConfig)) {
+            $config = array_merge($config, $localConfig);
+        }
+    }
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
         $config['host'],
