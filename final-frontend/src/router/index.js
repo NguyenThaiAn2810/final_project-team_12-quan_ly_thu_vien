@@ -3,7 +3,8 @@ import { authRoutes } from './authRoutes';
 import { catalogRoutes } from './catalogRoutes';
 import { loanRoutes } from './loanRoutes';
 import { setForbiddenHandler, setUnauthorizedHandler } from '@/services/api';
-import { authState, clearAuth, fetchCurrentAccount } from '@/stores/auth';
+import { clearAuth } from '@/stores/auth';
+import { authorizeRoute } from './guard';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -22,17 +23,7 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach(async (to) => {
-  try {
-    await fetchCurrentAccount({ force: Boolean(to.meta.role) });
-  } catch {
-    return to.path === '/login' ? true : { path: '/login', query: { reason: 'connection' } };
-  }
-  if (to.meta.role && authState.account?.role !== to.meta.role) {
-    return { path: '/login', query: { reason: authState.account ? 'forbidden' : 'session' } };
-  }
-  return true;
-});
+router.beforeEach(authorizeRoute);
 
 router.afterEach((to) => {
   document.title = to.meta?.title

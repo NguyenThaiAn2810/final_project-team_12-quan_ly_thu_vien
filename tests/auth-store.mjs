@@ -6,7 +6,12 @@ const server = await createServer({ root: fileURLToPath(new URL('../final-fronte
 const originalFetch = globalThis.fetch;
 let count = 0;
 let handler;
-globalThis.fetch = async (...args) => { count++; assert.equal(args[1].credentials, 'include'); return handler(...args); };
+globalThis.fetch = async (...args) => {
+  assert.equal(args[1].credentials, 'include');
+  if(args[0].includes('action=csrf')) return response({csrf_token:'unit-test-token'});
+  if(args[1].method==='POST') assert.equal(args[1].headers['X-CSRF-Token'],'unit-test-token');
+  count++; return handler(...args);
+};
 function response(data, status = 200) { return new Response(JSON.stringify({ success: status === 200, code: status, data, message: 'Test' }), { status, headers: { 'Content-Type': 'application/json' } }); }
 try {
   const store = await server.ssrLoadModule('/src/stores/auth.js');

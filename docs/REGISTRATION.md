@@ -1,5 +1,7 @@
 # Đăng ký bạn đọc và kích hoạt email
 
+> Bổ sung: API ghi dữ liệu hiện yêu cầu CSRF token; `services/api.js` tự lấy/gửi token. Chạy `php database/migrate-member-a.php` trước khi dùng bản mới. Xem [bàn giao toàn bộ A](member-a/handover.md).
+
 Bổ sung theo yêu cầu mới của người dùng sau mốc T2: không chỉ có đăng nhập, có cả đăng ký và mật khẩu mạnh. Không sửa schema, tài khoản mẫu, nghiệp vụ B/C hoặc tự đăng ký Admin.
 
 ## Sử dụng

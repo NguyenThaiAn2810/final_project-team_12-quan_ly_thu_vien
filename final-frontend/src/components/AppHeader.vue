@@ -85,11 +85,13 @@ onBeforeUnmount(() => {
           <RouterLink to="/admin">Trang chủ</RouterLink>
           <RouterLink to="/admin/categories">Thể loại</RouterLink>
           <RouterLink to="/admin/categories/new">Thêm thể loại</RouterLink>
+          <RouterLink to="/admin/users">Bạn đọc</RouterLink>
           <RouterLink to="/admin/history">Lịch sử mượn</RouterLink>
         </nav>
 
         <nav v-else-if="role === 'user'" class="main-nav" aria-label="Điều hướng bạn đọc">
           <RouterLink to="/user">Trang chủ</RouterLink>
+          <RouterLink to="/user/profile">Hồ sơ</RouterLink>
         </nav>
       </div>
 
@@ -117,7 +119,7 @@ onBeforeUnmount(() => {
             <div v-if="account.logged_in_at" class="dd-t">
               Đăng nhập lúc: {{ account.logged_in_at }}
             </div>
-            <button v-if="role === 'user'" class="dd-btn" type="button" disabled title="Hồ sơ cá nhân sẽ có ở mốc T5">My Profile · T5</button>
+            <RouterLink v-if="role === 'user'" class="dd-btn" to="/user/profile" @click="menuOpen=false">Hồ sơ cá nhân</RouterLink>
             <p v-if="logoutError" class="field-error" role="alert">{{ logoutError }}</p>
             <button type="button" class="dd-btn" :disabled="loggingOut" @click="handleLogout">{{ loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất' }}</button>
           </div>

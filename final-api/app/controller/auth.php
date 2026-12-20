@@ -29,7 +29,24 @@ function validate_login(array $input): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') auth_require_csrf();
     switch ($_GET['action'] ?? '') {
+        case 'csrf':
+            require_method(['GET']);
+            json_response(true, 'Phiên xác nhận.', ['csrf_token' => auth_csrf_token()]);
+        case 'forgot_password':
+            require_method(['POST']);
+            require_once __DIR__ . '/../model/reader.php';
+            $input = read_json_body();
+            $email = $input['email'] ?? '';
+            if (!is_string($email) || strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Hãy nhập email đúng định dạng, tối đa 100 ký tự.']);
+            }
+            $attempts = array_values(array_filter($_SESSION['forgot_attempts'] ?? [], fn($time) => $time > time() - 600));
+            if (count($attempts) >= 5) throw new ApiException(429, 'Vui lòng thử lại sau.');
+            $attempts[] = time(); $_SESSION['forgot_attempts'] = $attempts;
+            (new ReaderModel(db()))->requestPasswordReset($email);
+            json_response(true, 'Đã ghi nhận yêu cầu. Nếu email đã đăng ký, mật khẩu mới sẽ được gửi tới email sau khi quản trị viên xác nhận.');
         case 'register_validate':
         case 'register':
             require_method(['POST']);

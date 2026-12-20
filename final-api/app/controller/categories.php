@@ -155,6 +155,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     // Quyền: chỉ thủ thư (admin) — kiểm tra $_SESSION['admin'] phía server.
     require_admin();
+    if ($method !== 'GET') auth_require_csrf();
 
     $id = isset($_GET['id']) ? positive_integer($_GET['id'], 'id') : null;
     $action = isset($_GET['action']) && is_string($_GET['action']) ? trim($_GET['action']) : '';

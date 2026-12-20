@@ -2,6 +2,7 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require_once dirname(__DIR__) . '/final-api/app/common/db.php';
+require_once __DIR__.'/csrf.php';
 $pdo = db();
 if (!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/', $pdo->query('SELECT DATABASE()')->fetchColumn())
     || (int)$pdo->query('SELECT @@port')->fetchColumn() !== 3307) throw new RuntimeException('Chỉ chạy trên DB test cổng 3307.');
@@ -17,6 +18,11 @@ function req(string $path, string $method='GET', ?array $body=null, ?string $coo
     curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_TIMEOUT=>10,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Origin: http://localhost:5173']]);
     curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $line) use (&$lastHeaders) { $lastHeaders .= $line; return strlen($line); });
     if ($cookie===null) curl_setopt_array($ch,[CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar]);
+    if(in_array($method,['POST','DELETE'],true)) {
+        $headers=test_csrf_headers($ch,$base,['Content-Type: application/json','Origin: http://localhost:5173']);
+        $lastHeaders='';
+        curl_setopt_array($ch,[CURLOPT_URL=>$base.'/app/controller/'.$path,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers]);
+    }
     if ($body!==null) curl_setopt($ch,CURLOPT_POSTFIELDS,json_encode($body));
     if ($cookie!==null) curl_setopt($ch,CURLOPT_COOKIE,$cookie);
     $raw=curl_exec($ch);

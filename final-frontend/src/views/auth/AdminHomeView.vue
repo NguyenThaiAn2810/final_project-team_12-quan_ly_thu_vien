@@ -26,7 +26,8 @@ import { RouterLink } from 'vue-router';
         <strong>Lịch sử mượn</strong>
         <span>Tra cứu theo sách hoặc bạn đọc · Đang được bổ sung</span>
       </RouterLink>
-      <div v-for="item in ['Sách', 'Người dùng', 'Mượn / trả']" :key="item" class="home-tile" aria-disabled="true">
+      <RouterLink class="home-tile" to="/admin/users"><strong>Người dùng · Bạn đọc</strong><span>Tìm kiếm, thêm mới, khóa/mở khóa và cấp lại mật khẩu</span></RouterLink>
+      <div v-for="item in ['Sách', 'Mượn / trả']" :key="item" class="home-tile" aria-disabled="true">
         <strong>{{ item }}</strong><span>Sẽ có trong phiên bản tiếp theo · T4</span>
       </div>
     </div>

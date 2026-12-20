@@ -2,6 +2,7 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require_once dirname(__DIR__) . '/final-api/app/common/db.php';
+require_once __DIR__.'/csrf.php';
 $pdo = db();
 if (!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/', $pdo->query('SELECT DATABASE()')->fetchColumn())
     || (int) $pdo->query('SELECT @@port')->fetchColumn() !== 3307) throw new RuntimeException('Chỉ chạy trên DB test cô lập cổng 3307.');
@@ -34,8 +35,13 @@ function request(string $action, ?array $body = null, bool $multipart = false, b
     if (!$multipart) $headers[] = 'Content-Type: application/json';
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 20]);
-    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $multipart ? $body : json_encode($body));
     if ($session) curl_setopt_array($ch, [CURLOPT_COOKIEFILE => $jar, CURLOPT_COOKIEJAR => $jar]);
+    else curl_setopt($ch,CURLOPT_COOKIEFILE,'');
+    if($method==='POST') {
+        $headers=test_csrf_headers($ch,$base,$headers);
+        curl_setopt_array($ch,[CURLOPT_URL=>$base.'/app/controller/auth.php?action='.$action,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers]);
+    }
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $multipart ? $body : json_encode($body));
     $raw = curl_exec($ch);
     if ($raw === false) throw new RuntimeException('API transport failed: ' . curl_errno($ch));
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);

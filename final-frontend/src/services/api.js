@@ -8,6 +8,16 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '
 
 let unauthorizedHandler = null;
 let forbiddenHandler = null;
+let csrfRequest = null;
+
+function getCsrfToken() {
+  if (!csrfRequest) {
+    csrfRequest = request('GET', '/app/controller/auth.php', {
+      params: { action: 'csrf' }, skipUnauthorizedHandler: true, skipForbiddenHandler: true,
+    }).then(response => response.data.csrf_token).finally(() => { csrfRequest = null; });
+  }
+  return csrfRequest;
+}
 
 export class ApiClientError extends Error {
   constructor(status, message, errors = {}, payload = null) {
@@ -60,6 +70,7 @@ async function request(method, path, options = {}) {
     Accept: 'application/json',
     ...headers,
   };
+  if (['POST', 'PUT', 'DELETE'].includes(method)) fetchHeaders['X-CSRF-Token'] = await getCsrfToken();
 
   let fetchBody;
   if (body !== undefined) {
@@ -106,7 +117,7 @@ async function request(method, path, options = {}) {
 
     if (status === 401 && unauthorizedHandler && !skipUnauthorizedHandler) {
       unauthorizedHandler();
-    } else if (status === 403 && forbiddenHandler && !skipForbiddenHandler) {
+    } else if (status === 403 && forbiddenHandler && !skipForbiddenHandler && !errors.csrf) {
       forbiddenHandler();
     }
 

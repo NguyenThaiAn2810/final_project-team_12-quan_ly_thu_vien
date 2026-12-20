@@ -8,7 +8,7 @@ class AuthModel
     public function authenticate(string $login, string $password): array
     {
         $invalid = 'Tài khoản hoặc mật khẩu không đúng.';
-        $stmt = $this->connection->prepare('SELECT id, email, name, type, user_code, avatar, password, status FROM users WHERE email = :login LIMIT 1');
+        $stmt = $this->connection->prepare('SELECT id, email, name, type, user_code, avatar, password, status, auth_version FROM users WHERE email = :login LIMIT 1');
         $stmt->execute(['login' => $login]);
         $user = $stmt->fetch();
         if ($user !== false) {

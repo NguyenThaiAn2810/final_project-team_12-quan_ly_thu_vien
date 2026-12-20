@@ -1,5 +1,7 @@
 # Nghiệm thu thành viên A — T2
 
+> Báo cáo lịch sử T2. Phần A hiện đã mở rộng T4/T5; trạng thái mới nhất tại [implementation-report.md](member-a/implementation-report.md).
+
 **Trạng thái: T2_MEMBER_A_BLOCKED (chưa đủ điều kiện kết luận T2_MEMBER_A_PASS).**
 Mã chức năng A đã triển khai; checklist bắt buộc: **29 PASS / 0 FAIL / 19 BLOCKED / 0 NOT RUN**.
 Không đồng nhất kiểm thử logic store hoặc HTTP proxy với kiểm thử giao diện trình duyệt.

@@ -57,6 +57,7 @@ async function submit() {
         </div>
         <button class="btn btn-primary login-submit" type="submit" :disabled="submitting">{{ submitting ? 'Đang đăng nhập…' : 'Đăng nhập' }} <span aria-hidden="true">→</span></button>
       </form>
+      <p style="text-align:right"><RouterLink to="/forgot-password">Quên mật khẩu?</RouterLink></p>
       <p class="register-prompt">Chưa có tài khoản? <RouterLink to="/register">Đăng ký bạn đọc</RouterLink></p>
       <p class="login-help">Cần hỗ trợ tài khoản? Vui lòng liên hệ thủ thư.</p>
     </div>
