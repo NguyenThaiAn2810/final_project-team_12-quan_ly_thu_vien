@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { authState, login } from '@/stores/auth';
 const router = useRouter();
 const route = useRoute();
@@ -57,6 +57,7 @@ async function submit() {
         </div>
         <button class="btn btn-primary login-submit" type="submit" :disabled="submitting">{{ submitting ? 'Đang đăng nhập…' : 'Đăng nhập' }} <span aria-hidden="true">→</span></button>
       </form>
+      <p class="register-prompt">Chưa có tài khoản? <RouterLink to="/register">Đăng ký bạn đọc</RouterLink></p>
       <p class="login-help">Cần hỗ trợ tài khoản? Vui lòng liên hệ thủ thư.</p>
     </div>
   </section>
@@ -66,5 +67,6 @@ async function submit() {
 .login-intro{padding:48px 40px;color:white;background:linear-gradient(150deg,#172d64,#2563eb);display:flex;flex-direction:column;align-items:flex-start}
 .eyebrow{font-size:11px;letter-spacing:.16em;opacity:.8}.book-mark{width:96px;height:96px;margin:42px 0 18px;color:#bfdbfe}.login-intro h1{font-size:34px;line-height:1.25;letter-spacing:-.035em;margin:0 0 18px}.login-intro p{color:#dbeafe;max-width:320px;line-height:1.8}.intro-foot{margin-top:38px;font-size:12px;opacity:.7}
 .login-form{padding:50px 40px}.login-form h2{font-size:28px;margin:16px 0 6px;letter-spacing:-.03em}.login-form form{margin-top:28px}.password-wrap{position:relative}.password-wrap input{padding-right:60px}.password-toggle{position:absolute;right:8px;top:8px;border:0;background:none;color:var(--primary);cursor:pointer;padding:4px}.login-submit{width:100%;height:44px;justify-content:space-between}.login-help{font-size:12px;color:var(--text-muted);margin-top:24px}.login-form .alert{margin-top:16px}
+.register-prompt{text-align:center;margin:22px 0 0;color:var(--text-secondary)}.register-prompt a{font-weight:600}
 @media(max-width:700px){.login-layout{grid-template-columns:1fr;margin:8px auto}.login-intro{padding:24px}.book-mark,.intro-foot{display:none}.login-intro h1{font-size:26px;margin-top:16px}.login-intro p{margin-bottom:0}.login-form{padding:28px 24px}}
 </style>

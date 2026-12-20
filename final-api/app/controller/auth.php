@@ -3,6 +3,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../model/auth.php';
+require_once __DIR__ . '/../common/registration.php';
+require_once __DIR__ . '/../common/mail.php';
+require_once __DIR__ . '/../model/registration.php';
 
 function validate_login(array $input): array
 {
@@ -27,6 +30,31 @@ function validate_login(array $input): array
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     switch ($_GET['action'] ?? '') {
+        case 'register_validate':
+        case 'register':
+            require_method(['POST']);
+            $input = validate_registration(read_registration_body());
+            $avatar = validate_registration_avatar();
+            $model = new RegistrationModel(db());
+            $model->assertEmailAvailable($input['email']);
+            if ($_GET['action'] === 'register_validate') json_response(true, 'Thông tin đăng ký hợp lệ.');
+            auth_start_session();
+            $attempts = $_SESSION['registration_attempts'] ?? [];
+            $attempts = array_values(array_filter($attempts, fn($time) => is_int($time) && $time > time() - 600));
+            if (count($attempts) >= 5) throw new ApiException(429, 'Bạn đã đăng ký nhiều lần. Vui lòng thử lại sau 10 phút.');
+            $attempts[] = time();
+            $_SESSION['registration_attempts'] = $attempts;
+            $model->register($input, $avatar);
+            json_response(true, 'Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản trong vòng 24 giờ.', ['email' => $input['email']], 201);
+        case 'activate':
+            require_method(['POST']);
+            $input = read_json_body();
+            $token = $input['token'] ?? '';
+            if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+                throw new ApiException(400, 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.');
+            }
+            (new RegistrationModel(db()))->activate($token);
+            json_response(true, 'Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.');
         case 'login':
             require_method(['POST']);
             $input = validate_login(read_json_body());

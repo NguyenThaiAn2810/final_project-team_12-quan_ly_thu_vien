@@ -1,6 +1,18 @@
 // Nhánh route của A — phạm vi mốc T2 (No1: Đăng nhập + Trang chủ Admin/User)
 export const authRoutes = [
   {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/auth/RegisterView.vue'),
+    meta: { title: 'Đăng ký bạn đọc', public: true },
+  },
+  {
+    path: '/activate',
+    name: 'activate',
+    component: () => import('@/views/auth/ActivateView.vue'),
+    meta: { title: 'Kích hoạt tài khoản', public: true },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/auth/LoginView.vue'),

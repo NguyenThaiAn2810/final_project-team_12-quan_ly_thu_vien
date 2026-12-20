@@ -11,6 +11,9 @@ final-frontend/.vite/
 final-frontend/.env
 final-frontend/.env.local
 final-api/app/common/db.local.php
+final-api/app/common/mail.local.php
+final-api/web/avatar/*
+!final-api/web/avatar/.gitkeep
 
 # Logs & temp files
 .runtime/

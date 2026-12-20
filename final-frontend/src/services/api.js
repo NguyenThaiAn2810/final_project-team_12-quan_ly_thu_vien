@@ -63,8 +63,13 @@ async function request(method, path, options = {}) {
 
   let fetchBody;
   if (body !== undefined) {
-    fetchHeaders['Content-Type'] = 'application/json';
-    fetchBody = JSON.stringify(body);
+    if (body instanceof FormData) {
+      // Browser tự thêm multipart boundary cho avatar đăng ký.
+      fetchBody = body;
+    } else {
+      fetchHeaders['Content-Type'] = 'application/json';
+      fetchBody = JSON.stringify(body);
+    }
   }
 
   let response;
