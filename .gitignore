@@ -13,6 +13,7 @@ final-frontend/.env.local
 final-api/app/common/db.local.php
 
 # Logs & temp files
+.runtime/
 *.log
 npm-debug.log*
 php_errors.log

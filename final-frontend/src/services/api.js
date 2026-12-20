@@ -108,6 +108,9 @@ async function request(method, path, options = {}) {
     throw new ApiClientError(status, message, errors, payload);
   }
 
+  if (!payload || payload.success !== true) {
+    throw new ApiClientError(502, 'Máy chủ trả về phản hồi không hợp lệ. Vui lòng thử lại.');
+  }
   return payload;
 }
 

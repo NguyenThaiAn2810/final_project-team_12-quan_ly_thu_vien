@@ -8,24 +8,27 @@ import { RouterLink } from 'vue-router';
       <div>
         <h1 class="page-title">Trang chủ Thủ thư</h1>
         <p class="page-subtitle">
-          Khung trang chủ Admin (No1 · T2) — thành viên <strong>A</strong> hoàn thiện phân quyền ở Bước 03.
+          Không gian làm việc của thủ thư. Chọn chức năng để bắt đầu.
         </p>
       </div>
     </div>
 
     <div class="home-links">
       <RouterLink class="home-tile" to="/admin/categories">
-        <strong>Thể loại · Tìm kiếm (No2)</strong>
+        <strong>Thể loại · Tìm kiếm</strong>
         <span>Xem danh sách, tìm kiếm và xóa thể loại</span>
       </RouterLink>
       <RouterLink class="home-tile" to="/admin/categories/new">
-        <strong>Thể loại · Đăng ký (No3)</strong>
+        <strong>Thể loại · Đăng ký</strong>
         <span>Thêm thể loại mới (3 bước xác nhận)</span>
       </RouterLink>
       <RouterLink class="home-tile" to="/admin/history">
-        <strong>Lịch sử mượn (No13)</strong>
-        <span>Thống kê theo sách hoặc theo bạn đọc (C)</span>
+        <strong>Lịch sử mượn</strong>
+        <span>Tra cứu theo sách hoặc bạn đọc · Đang được bổ sung</span>
       </RouterLink>
+      <div v-for="item in ['Sách', 'Người dùng', 'Mượn / trả']" :key="item" class="home-tile" aria-disabled="true">
+        <strong>{{ item }}</strong><span>Sẽ có trong phiên bản tiếp theo · T4</span>
+      </div>
     </div>
   </section>
 </template>
