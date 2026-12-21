@@ -1,0 +1,25 @@
+# Dependencies & build output
+node_modules/
+final-frontend/node_modules/
+final-frontend/dist/
+final-frontend/.vite/
+*.local
+
+# Local environment & secret configs (copy from *.example on each machine)
+.env
+.env.local
+final-frontend/.env
+final-frontend/.env.local
+final-api/app/common/db.local.php
+
+# Logs & temp files
+*.log
+npm-debug.log*
+php_errors.log
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
