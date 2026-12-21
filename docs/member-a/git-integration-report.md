@@ -52,3 +52,7 @@ Gi? code No2?No3 ?? c? t? parent A, kh?ng cherry-pick/merge B m?i, kh?ng thay ??
 ## Ki?m ch?ng
 
 Merge gi? hai parent A c? v? main m?i, kh?ng rebase/force push. K?t qu? h?i quy, ancestor v? tr?ng th?i GitHub sau push ???c c?p nh?t trong acceptance-report.md/test-report.md c?ng acceptance-summary.json. Ch? fast-forward nh?nh A ch?nh th?c sau khi nh?nh th? v??t ki?m ch?ng. Kh?ng s?a main ho?c nh?nh B/C.
+
+## Kết quả nhánh thử
+
+Main mới và A cũ đều là ancestor của merge commit `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Toàn bộ hồi quy đã chạy lại đạt224 ca/check không cộng trùng. Ngoài báo cáo/evidence, chỉ sửa tests/acceptance/scheduler.ps1 để chờ kết quả Scheduler cuối cùng và lưu FAIL khi lỗi; source sản phẩm, các test còn lại và mọi file B/C giữ nguyên so với A cũ. Chi tiết hai lần false failure trước sửa và ba lượt xác nhận sau sửa nằm ở acceptance-report.md.

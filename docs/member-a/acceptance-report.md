@@ -1,5 +1,15 @@
 # Nghiệm thu xử lý blocker phần A — cập nhật 21/12/2026
 
+## Hồi quy sau hợp nhất main mới
+
+Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
+
+Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+
+App Password cũ đã bị chia sẻ theo thông tin người dùng: **không tái sử dụng trong đợt này**. Kết quả curl67/TLS0 là bằng chứng lịch sử, không phải một lượt AUTH mới. Hiện chờ chủ tài khoản thu hồi mật khẩu cũ, nhập App Password mới tại máy và xác nhận. Chưa gửi email Internet bằng credential cũ; chưa xác nhận inbox activation/reset. BLOCK06 tiếp tục BLOCKED.
+
+`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. Chưa yêu cầu review và giữ Draft vì SMTP thật chưa hoàn tất. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng. GitHub mergeability sau push được ghi ở cuối báo cáo khi xác minh xong.
+
 **224 PASS / 0 FAIL / 2 BLOCKED**. Trong đó 219 assertion có mã và 5 kiểm tra bổ sung. Không cộng lặp 158 API assertion khi chạy lại trên hai runtime; 8 blocker được đóng là trạng thái tổng hợp, không cộng thêm lần nữa vào số PASS.
 
 **Phần A độc lập: PARTIAL** vì SMTP Internet chưa xác thực được và chưa xác nhận inbox. **Tích hợp toàn nhóm: PARTIAL**, còn No10 của B, No13/18 của C. PR #1 giữ Draft; không tự merge hoặc báo Ready khi email bắt buộc chưa đạt.
@@ -13,10 +23,10 @@
 | BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
 | BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
 | BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
-| BLOCK06 | BLOCKED | Gmail STARTTLS/certificate đạt; AUTH curl67; chưa thư tới inbox để xác nhận |
+| BLOCK06 | BLOCKED | Chờ thu hồi credential cũ/nhập App Password mới; curl67/TLS0 là lịch sử; chưa xác nhận inbox |
 | BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
 | BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
-| BLOCK09 | BLOCKED (toàn nhóm) | Remote chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
+| BLOCK09 | BLOCKED (toàn nhóm) | main/feat/b-categories chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
 | BLOCK10 | PASS | Batch khóa DB chống trùng; TaskScheduler Limited chạy fixture exit0, repeat1h, gỡ ngay |
 
 ## Môi trường và tính xác thực
@@ -86,8 +96,8 @@ Chủ tài khoản cần kiểm tra đúng Gmail/App Password16ký tự/2-Step V
 
 Exception logging chỉ ghi loại lỗi/tên file/dòng, không message/trace/arguments; LOG01 kiểm tra sentinel bí mật không xuất hiện trong JSON, stderr hoặc log. Reset password vẫn theo đặc tả No8: random10ký tự gửi email và yêu cầu đổi lại trong Hồ sơ; chuyển sang reset link sẽ cần nhóm chấp thuận thay đặc tả, không tự đổi trong đợt nghiệm thu. Rate limit hiện theo session, không tuyên bố là rate limiter theo IP/production.
 
-No10 B, No13/No18 C chưa có trong remote main/feat/b; giữ đường dẫn/interface và tài liệu bàn giao, không viết thay. Không dùng sự thiếu tích hợp này để đổi kết quả test A đã đạt thành FAIL, nhưng không kết luận cả nhóm COMPLETE.
+No10 B, No13/No18 C chưa có trong remote main/feat/b-categories; giữ đường dẫn/interface và tài liệu bàn giao, không viết thay. Không dùng sự thiếu tích hợp này để đổi kết quả test A đã đạt thành FAIL, nhưng không kết luận cả nhóm COMPLETE.
 
 ## Giới hạn còn lại và PR
 
-Chỉ BLOCK06 và phụ thuộc BLOCK09 còn mở. PR #1 tiếp tục Draft, chưa yêu cầu reviewer B chính thức vì email bắt buộc chưa đạt. Không merge main. Config thật, CA/runtime, DB/mailbox, log và dữ liệu cá nhân không commit; chỉ mã test, script, metadata và screenshot fixture được bàn giao.
+Chỉ BLOCK06 và phụ thuộc BLOCK09 còn mở. PR #1 tiếp tục Draft, chưa yêu cầu dtai168 review vì email bắt buộc chưa đạt. Không merge main. Config thật, CA/runtime, DB/mailbox, log và dữ liệu cá nhân không commit; chỉ mã test, script, metadata và screenshot fixture được bàn giao.

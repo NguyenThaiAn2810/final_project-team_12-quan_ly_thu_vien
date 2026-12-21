@@ -132,3 +132,11 @@ API tests kiểm tra đúng DB test A tiền tố/cổng 3307; không chạy đ�
 `php final-api/batch/delete_inactive_users.php` mặc định dry-run, không xóa. Thêm `--apply` mới xóa pending quá 24h không có lịch sử; `--id=<ID>` giới hạn một ID. Script từ chối HTTP, ghi log số lượng không có email/token. Test chỉ apply ID fixture, chưa chạy apply toàn DB và chưa cài lịch.
 
 Khi nhóm đã nghiệm thu BB và quyết định bật batch, Windows Task Scheduler: Program PHP CLI, Arguments đường dẫn tuyệt đối script + `--apply`, chạy mỗi giờ. Không tự cài tác vụ xóa định kỳ ở phiên này.
+
+## SMTP sau khi thu hồi credential cũ
+
+Không chạy smtp-connect.php hoặc smtp-live.php bằng App Password đã bị chia sẻ. Tại [Google App Passwords](https://myaccount.google.com/apppasswords), xóa mật khẩu cũ, bật 2-Step Verification nếu cần, tạo mật khẩu ứng dụng mới rồi nhập trực tiếp vào mail.local.php (không gửi qua chat). [Hướng dẫn Google](https://support.google.com/accounts/answer/185833?hl=en). Không đổi TLS verification; giữ smtp.gmail.com/587/tls, username và from_email cùng địa chỉ, acceptance_recipient là hộp thư chủ tài khoản kiểm tra.
+
+Chỉ sau khi chủ tài khoản xác nhận đã lưu credential mới: smtp-connect → smtp-live activation → người dùng xác nhận thư và bấm kích hoạt → kiểm tra DB/token một lần → luồng forgot/Admin reset → người dùng xác nhận thư reset và login → kiểm tra password/session cũ bị thu hồi. Không dùng SMTP_ACCEPTED thay cho xác nhận inbox. Bộ test Mailpit hiện có kiểm tra rollback khi SMTP lỗi; nó không thay nghiệm thu Gmail thật.
+
+Scheduler test chờ LastRunTime của lượt mới và exit code cuối; 0x41301/0x41303 chưa phải kết quả hoàn tất. Kết quả RUNNING/FAIL/PASS được ghi trong .runtime/acceptance/scheduler-results.json, task được dừng/gỡ trong finally. Chạy tests/acceptance/scheduler.ps1 riêng trên DB acceptance nếu cần kiểm chứng lại.

@@ -1,5 +1,15 @@
 # Bàn giao A cho B/C
 
+## Hồi quy sau hợp nhất main mới
+
+Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
+
+Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+
+App Password cũ đã bị chia sẻ theo thông tin người dùng: **không tái sử dụng trong đợt này**. Kết quả curl67/TLS0 là bằng chứng lịch sử, không phải một lượt AUTH mới. Hiện chờ chủ tài khoản thu hồi mật khẩu cũ, nhập App Password mới tại máy và xác nhận. Chưa gửi email Internet bằng credential cũ; chưa xác nhận inbox activation/reset. BLOCK06 tiếp tục BLOCKED.
+
+`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. Chưa yêu cầu review và giữ Draft vì SMTP thật chưa hoàn tất. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng. GitHub mergeability sau push được ghi ở cuối báo cáo khi xác minh xong.
+
 ## Cập nhật nghiệm thu blocker
 
 Xem [acceptance-report.md](acceptance-report.md): 23 E2E Edge/Playwright, Apache production, PHP8.6.1 chính thức app-local và Scheduler fixture đã đạt. Tổng 224 PASS/0 FAIL/2 BLOCKED. PR #1 tiếp tục Draft vì Gmail AUTH curl67, chưa chứng minh thư tới inbox thật; B/C chưa có No10/13/18 là phụ thuộc toàn nhóm riêng. Không tạo PR mới hoặc tự merge.
@@ -18,7 +28,7 @@ Nhánh `feat/a-login-home`, base tích hợp `main`, commit gốc đợt toàn b
 2. Backup DB theo quy trình nhóm, dùng db.local.php của máy mình; chạy `php database/migrate-member-a.php` trước khi chạy API mới. Không import lại seed vào DB đang có dữ liệu.
 3. Dùng services/api.js mới để tự gửi cookie và CSRF token. Client tự viết cần GET auth.php?action=csrf bằng cùng cookie jar rồi gửi X-CSRF-Token cho request ghi dữ liệu.
 4. Test Admin → thể loại → validate/create/delete; User bị chặn. Test quản lý bạn đọc, quên/reset mail, profile, đổi mật khẩu và phiên cũ bị từ chối.
-5. SMTP thật, browser/mobile/console/F5/Back và PHP đúng runtime vẫn cần nghiệm thu; không coi PR nháp là COMPLETE.
+5. Browser/mobile/console/F5/Back và PHP đã chạy lại đạt sau merge; SMTP thật còn chờ credential mới và xác nhận inbox. Không coi PR nháp là COMPLETE.
 
 ## Contract API
 
@@ -58,4 +68,8 @@ Không commit db.local.php, mail.local.php, .runtime, node_modules, dist, avatar
 
 Migration auth_version khiến phiên User cũ cần login lại; reset/đổi password và khóa/mở tài khoản tăng phiên bản. Hồ sơ chỉ nhận id từ session. Mật khẩu mới áp dụng policy mạnh theo yêu cầu người dùng; seed login giữ tương thích.
 
-Task Scheduler batch chưa được cài. Chỉ bật --apply định kỳ sau khi có quyết định của nhóm và đủ nghiệm thu BB; dry-run sẵn có.
+Task Scheduler fixture đã chạy và gỡ; không để lại task định kỳ. Chỉ bật --apply định kỳ sau khi có quyết định của nhóm và đủ nghiệm thu BB; dry-run sẵn có.
+
+## Phối hợp B sau khi main được dựng lại
+
+Không lấy nguyên controller categories từ B để ghi đè: nó trùng code A hiện có ngoại trừ thiếu `auth_require_csrf()` cho non-GET. Giữ guard đó; client dùng services/api.js sẽ tự lấy token cùng cookie. Ba file model/view giống hệt, không có khác biệt nghiệp vụ cần quyết định. B cần mở PR riêng trên main mới; C review B theo quy ước. No10 dùng lại ReaderFields và validation reader, không đổi field/schema hoặc dùng id client cho Hồ sơ. No13/18 gọi auth guard theo role và migration auth_version trước khi tích hợp.
