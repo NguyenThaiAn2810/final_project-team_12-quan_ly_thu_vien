@@ -2,9 +2,15 @@
 declare(strict_types=1);
 
 // Gửi SMTP bằng libcurl có sẵn trong PHP; không tự triển khai giao thức SMTP.
+function library_mail_config_path(): string
+{
+    return getenv('LIBRARY_MAIL_CONFIG') ?: __DIR__ . '/mail.local.php';
+}
+
 function send_activation_email(string $email, string $name, string $token): void
 {
-    $config = is_file(__DIR__ . '/mail.local.php') ? require __DIR__ . '/mail.local.php' : [];
+    $path = library_mail_config_path();
+    $config = is_file($path) ? require $path : [];
     $url = $config['activation_url'] ?? '';
     if (!filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_QUERY) !== null
         || parse_url($url, PHP_URL_FRAGMENT) !== null
@@ -24,7 +30,7 @@ function send_reset_email(string $email, string $name, string $password): void
 
 function send_library_email(string $email, string $subject, string $body): void
 {
-    $path = __DIR__ . '/mail.local.php';
+    $path = library_mail_config_path();
     if (!is_file($path) || !extension_loaded('curl')) {
         throw new RuntimeException('SMTP chưa được cấu hình.');
     }
@@ -67,7 +73,7 @@ function send_library_email(string $email, string $subject, string $body): void
         }
         if (curl_exec($ch) === false) throw new RuntimeException('SMTP delivery failed: ' . curl_errno($ch));
     } finally {
-        curl_close($ch);
+        unset($ch);
         fclose($stream);
     }
 }

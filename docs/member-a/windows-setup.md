@@ -1,5 +1,49 @@
 # Chạy phần A trên Windows / PowerShell 5.1
 
+## Môi trường nghiệm thu đã chạy thực tế
+
+Các blocker browser/runtime/Apache/Scheduler đã được nghiệm thu; xem [acceptance-report.md](acceptance-report.md). Dùng acceptance riêng để không thay cấu hình SMTP/DB đang phát triển.
+
+Tại root, cài công cụ kiểm thử riêng (không commit node_modules):
+
+```powershell
+$env:Path = "$PWD\.runtime\node26\node-v26.14.0-win-x64;" + $env:Path
+npm.cmd install --prefix .runtime/browser-tools --no-audit --no-fund playwright@1.66.1 7zip-bin@5.1.1
+```
+
+Edge đã cài tại máy này; Playwright dùng `channel: msedge`, không cần tải Chromium mới. Máy khác cần có Edge hoặc đổi channel có kiểm thử tương ứng.
+
+Nếu chưa có PHP portable, chạy script đã đọc/kiểm tra. Với máy chặn thực thi .ps1, có thể thực thi nội dung script của repository trong PowerShell hiện tại, **không đổi Execution Policy**:
+
+```powershell
+$repo=$PWD.Path
+& ([scriptblock]::Create([IO.File]::ReadAllText("$repo\scripts\member-a\prepare-php86.ps1"))) -RepoDirectory $repo
+```
+
+Script kiểm tra hash PHP archive chính thức, chữ ký Microsoft trên VC installer và DLL x64; không cài runtime hệ thống hoặc thay XAMPP. File PHP đang chạy chỉ được tái sử dụng sau khi so hash với archive, không ghi đè DLL đang được Windows nạp. Bản PHP NTS chỉ dùng CLI/built-in; Apache tiếp tục dùng TS của XAMPP.
+
+DB3307 fixture phải đang chạy; **chỉ máy mới chưa có `.runtime/acceptance/db.php`** mới chạy `php tests/acceptance/fixture.php prepare` để tạo DB tên mới. Không chạy lại để ghi đè config đã tồn tại. Sau đó:
+
+```powershell
+& ([scriptblock]::Create([IO.File]::ReadAllText("$repo\scripts\member-a\start-acceptance.ps1"))) -RepoDirectory $repo
+$env:LIBRARY_DB_CONFIG="$repo\.runtime\acceptance\db.php"
+$env:LIBRARY_MAIL_CONFIG="$repo\.runtime\acceptance\mail.php"
+& 'D:\xampp\php\php.exe' tests/acceptance/fixture.php seed-e2e
+& '.\.runtime\node26\node-v26.14.0-win-x64\node.exe' tests/acceptance/e2e.cjs
+& 'C:\Program Files\Python313\python.exe' tests/acceptance/run-matrix.py --php 'D:\xampp\php\php.exe' --base http://127.0.0.1:8080 --name apache81
+& 'C:\Program Files\Python313\python.exe' tests/acceptance/run-matrix.py --php "$repo\.runtime\php86\php.exe" --base http://127.0.0.1:8086 --name php86
+```
+
+Apache configuration nằm `.runtime/apache/httpd.conf`, kiểm tra Syntax OK trước chạy; Vue production dist có FallbackResource cho router, Alias chỉ API/controller và avatar, Require local. Probe `/__acceptance_runtime.php` chỉ dành server fixture, trả SAPI/version/extensions và boolean DB fixture, không có credential. Access log không ghi query string/token. Không sửa `D:\xampp\apache\conf\httpd.conf`.
+
+Nếu dữ liệu fixture đã chuẩn bị nhưng dịch vụ dừng sau reboot, chỉ chạy start-acceptance.ps1; script không tạo lại DB. PHP8.6 fixture tắt OPcache để các bài fault-injection đổi config SMTP tạm thời có hiệu lực ngay. Không dùng chế độ fault-injection này làm khuyến nghị cấu hình production.
+
+Scheduler nghiệm thu có script đăng ký/gỡ: register-batch-task.ps1, unregister-batch-task.ps1. Test `tests/acceptance/scheduler.ps1` chỉ cho phép config fixture + một ID cụ thể, tạo lịch mỗi giờ, chạy ngay một lần, kiểm tra LastTaskResult0 rồi gỡ trong finally. Không để lại tác vụ xóa dữ liệu thật.
+
+Gmail: mẫu `mail.gmail.php.example`, host smtp.gmail.com, port587/tls, username/from_email cùng Gmail, App Password nhập trực tiếp file local, acceptance_recipient là inbox bạn kiểm tra. Theo [Google](https://support.google.com/accounts/answer/185833?hl=en), cần bật Xác minh 2 bước để tạo App Password. Kết quả hiện tại AUTH bị từ chối curl67 dù certificate verification0; chưa có chứng cứ thư tới inbox. Sau khi sửa file, dùng smtp-connect.php để kiểm tra; smtp-live.php activation/status/reset tạo luồng trên DB acceptance, không in token/password và luôn dọn bản sao config tạm. Cần người nhận xác nhận đã nhận cả thư kích hoạt/reset, bấm link và đăng nhập bằng mật khẩu nhận được. Không suy từ SMTP_ACCEPTED thành INBOX_DELIVERED.
+
+## Hướng dẫn local cũ (không dùng cho fault-injection khi đã cấu hình SMTP thật)
+
 Không đổi Execution Policy, không cần Docker/WSL/Composer. Từ root repository `D:\web\final_project-team_12-quan_ly_thu_vien`, dùng PHP XAMPP hiện có.
 
 ## Database

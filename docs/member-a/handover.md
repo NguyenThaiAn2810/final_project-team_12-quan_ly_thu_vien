@@ -1,5 +1,15 @@
 # Bàn giao A cho B/C
 
+## Cập nhật nghiệm thu blocker
+
+Xem [acceptance-report.md](acceptance-report.md): 23 E2E Edge/Playwright, Apache production, PHP8.6.1 chính thức app-local và Scheduler fixture đã đạt. Tổng 224 PASS/0 FAIL/2 BLOCKED. PR #1 tiếp tục Draft vì Gmail AUTH curl67, chưa chứng minh thư tới inbox thật; B/C chưa có No10/13/18 là phụ thuộc toàn nhóm riêng. Không tạo PR mới hoặc tự merge.
+
+DB/mailer nghiệm thu dùng `LIBRARY_DB_CONFIG` và `LIBRARY_MAIL_CONFIG` trỏ `.runtime/acceptance/*`, không ghi đè db.local.php/mail.local.php đang dùng. Production code mặc định vẫn đọc các file local cũ. Apache fixture chỉ nghe 127.0.0.1:8080, PHP8.6 HTTP8086; scripts/member-a/start-acceptance.ps1 khởi động môi trường này.
+
+Security review đợt này: CORS cho phép origin trùng scheme/Host của chính server để production cùng origin chạy được; vẫn từ chối origin khác ngoài allowlist. CSRF/session/IDOR được giữ. Thêm trap Tab/Escape/khôi phục focus modal, khóa advisory DB cho batch và sanitize exception logs. Bỏ curl_close deprecated để tương thích PHP8.6.
+
+Reset vẫn theo đặc tả No8: mật khẩu ngẫu nhiên qua email, chỉ hash trong DB. Liên kết reset một lần an toàn hơn cho triển khai thực tế nhưng chưa được nhóm cho phép thay luồng đặc tả; không tự đổi kiến trúc trong đợt nghiệm thu. Hạn chế rate limit theo session được ghi rõ, không tuyên bố chống abuse theo IP.
+
 Nhánh `feat/a-login-home`, base tích hợp `main`, commit gốc đợt toàn bộ A `48593b4`. Review chéo: B review A. Không tự merge.
 
 ## Thứ tự tích hợp

@@ -5,7 +5,7 @@ require_once dirname(__DIR__).'/final-api/app/common/db.php';
 require_once __DIR__.'/csrf.php';
 $pdo=db();
 if(!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/',$pdo->query('SELECT DATABASE()')->fetchColumn()) || (int)$pdo->query('SELECT @@port')->fetchColumn()!==3307) throw new RuntimeException('Chỉ chạy DB test A cổng 3307.');
-$configPath=dirname(__DIR__).'/final-api/app/common/mail.local.php'; $config=require $configPath; $originalConfig=file_get_contents($configPath);
+$configPath=getenv('LIBRARY_MAIL_CONFIG') ?: dirname(__DIR__).'/final-api/app/common/mail.local.php'; $config=require $configPath; $originalConfig=file_get_contents($configPath);
 if(($config['host']??'')!=='127.0.0.1'||($config['port']??0)!==1025) throw new RuntimeException('Chỉ SMTP test local.');
 $base=$argv[1]??'http://localhost:5173';
 if(!preg_match('~^http://(localhost|127\.0\.0\.1):\d+$~',$base)) throw new RuntimeException('Chỉ localhost.');
@@ -26,7 +26,7 @@ function callApi(string $path,string $method='GET',?array $body=null,string $cli
     curl_setopt_array($ch,[CURLOPT_URL=>$base.'/app/controller/'.$path,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers]);
     if($body!==null) curl_setopt($ch,CURLOPT_POSTFIELDS,$multipart?$body:json_encode($body));
     $raw=curl_exec($ch); if($raw===false) throw new RuntimeException('HTTP test failed: '.curl_errno($ch));
-    $status=curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
+    $status=curl_getinfo($ch,CURLINFO_HTTP_CODE); unset($ch);
     return [$status,json_decode($raw,true,512,JSON_THROW_ON_ERROR)];
 }
 function fixture(string $suffix,int $status=1):array {
@@ -152,7 +152,7 @@ try {
     foreach($avatars as $name) { $path=dirname(__DIR__).'/final-api/web/avatar/'.$name;clearstatcache();if(is_file($path)) unlink($path); }
     $messages=json_decode(file_get_contents('http://127.0.0.1:8025/api/v1/messages'),true);$mailIds=[];
     foreach($messages['messages']??[] as $item) if(str_starts_with($item['To'][0]['Address']??'',$prefix.'-')) $mailIds[]=$item['ID'];
-    if($mailIds) { $ch=curl_init('http://127.0.0.1:8025/api/v1/messages');curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>'DELETE',CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['IDs'=>$mailIds])]);curl_exec($ch);curl_close($ch); }
+    if($mailIds) { $ch=curl_init('http://127.0.0.1:8025/api/v1/messages');curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>'DELETE',CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Content-Type: application/json'],CURLOPT_POSTFIELDS=>json_encode(['IDs'=>$mailIds])]);curl_exec($ch);unset($ch); }
     foreach(glob($dir.'/*') as $path) unlink($path);rmdir($dir);
 }
 file_put_contents(dirname(__DIR__).'/.runtime/member-a-results.json',json_encode($results,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));

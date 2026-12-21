@@ -1,6 +1,8 @@
 # Báo cáo triển khai toàn bộ phần A — Team 12
 
-Kết luận **PARTIAL**: mã nghiệp vụ A đã triển khai và các bộ kiểm thử tự động hiện có đạt. Chưa đủ điều kiện COMPLETE vì chưa có bằng chứng tương tác browser, SMTP Internet/TLS thật và runtime PHP 8.6. Không đồng nhất SMTP Mailpit với thư đã tới Gmail.
+Kết luận cập nhật **PARTIAL**: đã nghiệm thu Edge/Playwright, Apache, PHP 8.6.1 và Scheduler fixture. SMTP Gmail kết nối STARTTLS/xác minh chứng chỉ đạt nhưng xác thực bị từ chối (curl67), chưa có thư tới inbox để xác nhận. Tích hợp B/C vẫn PARTIAL; không dùng phụ thuộc B/C để chặn các chức năng A độc lập.
+
+Đợt xử lý blocker bắt đầu từ `f43c3fae01395e0e9d22fd162038a80d77784af1`, tiếp tục PR #1. [Báo cáo nghiệm thu mới nhất](acceptance-report.md) là nguồn trạng thái hiện tại; các số liệu T2/T4 trước đây được giữ làm lịch sử. Tổng hiện tại: **224 PASS, 0 FAIL, 2 BLOCKED** theo cách đếm trong test-report.md.
 
 ## Git và nguồn yêu cầu
 
@@ -53,7 +55,7 @@ Windows 10 Pro 22H2 (10.0.19045), PowerShell 5.1. XAMPP PHP 8.1.25 với PDO/pdo
 
 MariaDB 10.4.32 instance riêng loopback:3307, datadir .runtime/mysql; DB test A tiền tố quan_ly_thu_vien_test_a_. Không dùng dữ liệu XAMPP chính. Node hệ thống 24.19.0; build/test dùng portable Node 26.14.0; Vue 3.5.47/Vite 6.4.6. PHP và npm không được thêm tùy tiện vào PATH hệ thống.
 
-PHP 8.6 đã được đối chiếu [trang phát hành chính thức](https://www.php.net/releases/8.6/en.php), không kết luận phiên bản này không tồn tại. Bản portable 8.6.1 tải trước đó chưa chạy được vì VC runtime 14.40 thay vì build cần 14.52; không tự nâng runtime hệ thống. [Node 26.14.0 chính thức](https://nodejs.org/en/download/archive/v26.14.0) chạy/build được trên máy này.
+PHP 8.6 đã đối chiếu [nguồn chính thức](https://www.php.net/downloads.php?os=windows). Archive PHP8.6.1 x64 NTS khớp SHA256 chính thức. Đã dùng DLL VC14.52 x64 trích từ gói có chữ ký Microsoft, chỉ đặt app-local trong .runtime/php86; hệ thống vẫn VC14.40. PHP8.6.1 CLI/built-in HTTP8086 chạy đủ API và lint. Apache XAMPP sử dụng PHP8.1.25 TS (`apache2handler`) và đã kiểm thử production Vue/API trên HTTP8080; không nạp NTS làm Apache module. Chi tiết chữ ký/hash trong evidence/runtime-provenance.json.
 
 URLs: http://localhost:5173/login, /register, /forgot-password, /admin/users, /admin/users/new, /user/profile. Mailpit http://127.0.0.1:8025 chỉ để thử email local; không gửi tới hộp thư Internet.
 
@@ -67,10 +69,10 @@ Không thay B model/category.php, catalogRoutes, C loanRoutes hoặc view lịch
 
 ## Trạng thái còn lại
 
-- Browser/console/mobile/Back-F5: BLOCKED, công cụ không có browser và native pipe không tồn tại. Memory router/SSR đạt nhưng không thay bằng chứng browser.
-- SMTP Internet/TLS: BLOCKED do thiếu cấu hình SMTP thật; local transport Mailpit đã kiểm thử thành công và rollback khi fail.
-- PHP đúng 8.6: BLOCKED bởi VC runtime. Chạy thực tế/lint trên 8.1.25, build đúng Node/Vue.
-- No10 của B, No13/18 của C: phụ thuộc riêng; chưa thể nghiệm thu toàn nhóm.
-- Batch có code/test CLI nhưng chưa cài Windows Task Scheduler; không tự bật tác vụ xóa định kỳ khi BB chưa nghiệm thu browser/email.
+- Browser/console/mobile/Back-F5: PASS — 23 ca Edge headless/Playwright qua Apache production, có screenshot fixture.
+- SMTP thật: BLOCKED — cấu hình Gmail có đủ trường, STARTTLS/chứng chỉ đạt; AUTH bị từ chối curl67. Cần chủ tài khoản sửa App Password rồi xác nhận hai email tới inbox thật và luồng kích hoạt/reset. Chưa thể đánh dấu COMPLETE hoặc Ready for review.
+- PHP8.6: PASS — runtime portable chính thức đã xác minh, chạy toàn bộ 158 API assertion và lint; 27 unit/SSR chung đạt.
+- No10 B, No13/18 C: phụ thuộc chưa có trên remote; giữ interface/route. Đây là hạn chế tích hợp toàn nhóm, không phải thiếu nghiệp vụ A độc lập.
+- Scheduler: PASS trên fixture — tạo/chạy task quyền Limited, kết quả0, xóa đúng một ID fixture, kiểm tra gỡ task. Không để lại lịch xóa dữ liệu thật.
 
 Chi tiết từng kiểm thử: [test-report.md](test-report.md). Chạy lại: [windows-setup.md](windows-setup.md). Contract tích hợp: [handover.md](handover.md).

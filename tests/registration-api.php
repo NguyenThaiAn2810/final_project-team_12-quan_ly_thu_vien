@@ -8,7 +8,7 @@ if (!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/', $pdo->query('SELECT D
     || (int) $pdo->query('SELECT @@port')->fetchColumn() !== 3307) throw new RuntimeException('Chỉ chạy trên DB test cô lập cổng 3307.');
 $base = $argv[1] ?? 'http://localhost:5173';
 if (!preg_match('~^http://(127\.0\.0\.1|localhost):\d+$~', $base)) throw new RuntimeException('Chỉ localhost.');
-$configPath = dirname(__DIR__) . '/final-api/app/common/mail.local.php';
+$configPath = getenv('LIBRARY_MAIL_CONFIG') ?: dirname(__DIR__) . '/final-api/app/common/mail.local.php';
 $mailConfig = require $configPath;
 if (($mailConfig['host'] ?? '') !== '127.0.0.1' || ($mailConfig['port'] ?? 0) !== 1025) throw new RuntimeException('Test chỉ dùng Mailpit local.');
 $originalConfig = file_get_contents($configPath);
@@ -44,7 +44,7 @@ function request(string $action, ?array $body = null, bool $multipart = false, b
     if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $multipart ? $body : json_encode($body));
     $raw = curl_exec($ch);
     if ($raw === false) throw new RuntimeException('API transport failed: ' . curl_errno($ch));
-    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); unset($ch);
     return [$status, json_decode($raw, true, 512, JSON_THROW_ON_ERROR)];
 }
 function values(string $suffix): array {
@@ -168,7 +168,7 @@ try {
         $ch = curl_init('http://127.0.0.1:8025/api/v1/messages');
         curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => 'DELETE', CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_POSTFIELDS => json_encode(['IDs' => $ids]), CURLOPT_TIMEOUT => 10]);
-        curl_exec($ch); curl_close($ch);
+        curl_exec($ch); unset($ch);
     }
     $stmt = $pdo->prepare('DELETE FROM users WHERE email LIKE ?'); $stmt->execute([$prefix.'-%@example.test']);
     clearstatcache();

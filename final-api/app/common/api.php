@@ -37,7 +37,8 @@ function api_init(array $allowedOrigins = [
         if ($exception instanceof ApiException) {
             json_response(false, $exception->getMessage(), null, $exception->status, $exception->errors);
         }
-        error_log((string) $exception);
+        // Không ghi message/trace/arguments: chúng có thể chứa SQL, password hoặc token.
+        error_log('API error ' . get_class($exception) . ' at ' . basename($exception->getFile()) . ':' . $exception->getLine());
         json_response(false, 'Server error. Please check the database settings and PHP logs.', null, 500);
     });
 
@@ -78,7 +79,9 @@ function handle_cors(array $allowedOrigins): void
     header('Vary: Origin');
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     if ($origin !== '') {
-        if (!in_array($origin, $allowedOrigins, true)) {
+        $scheme = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http';
+        $sameOrigin = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '');
+        if ($origin !== $sameOrigin && !in_array($origin, $allowedOrigins, true)) {
             throw new ApiException(403, 'This origin is not allowed.');
         }
         header('Access-Control-Allow-Origin: ' . $origin);

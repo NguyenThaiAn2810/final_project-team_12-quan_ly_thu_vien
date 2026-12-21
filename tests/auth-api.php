@@ -27,7 +27,7 @@ function req(string $path, string $method='GET', ?array $body=null, ?string $coo
     if ($cookie!==null) curl_setopt($ch,CURLOPT_COOKIE,$cookie);
     $raw=curl_exec($ch);
     if ($raw===false) throw new RuntimeException(curl_error($ch));
-    $status=curl_getinfo($ch,CURLINFO_HTTP_CODE); curl_close($ch);
+    $status=curl_getinfo($ch,CURLINFO_HTTP_CODE); unset($ch);
     return [$status,json_decode($raw,true,512,JSON_THROW_ON_ERROR)];
 }
 function check(string $id,bool $pass): void { global $results; $results[$id]=$pass?'PASS':'FAIL'; echo "$id: {$results[$id]}\n"; }

@@ -2,7 +2,7 @@
 
 Kết quả cuối được tạo từ các lần chạy lệnh thực tế trên Windows. Không cộng lặp một ca qua nhiều lần chạy.
 
-**185 PASS / 0 FAIL** cho các ca tự động có mã. Ngoài ra production build, PHP lint 24 file và git diff --check PASS.
+**224 PASS / 0 FAIL / 2 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. [Chi tiết và screenshot](acceptance-report.md).
 
 ## API nghiệp vụ mới — DB thật, PHP thật, Vite proxy và SMTP Mailpit
 
@@ -206,27 +206,27 @@ API auth/registration dùng PHP/DB/Mailpit thật; test store và router/SSR dù
 | ID | Nội dung | Đầu vào | Mong đợi | Thực tế | Trạng thái |
 |---|---|---|---|---|---|
 | CHECK01 | Production build | Node26.14.0 / Vue3.5.47 / Vite | Exit0 | Build thành công | PASS |
-| CHECK02 | PHP syntax | PHP8.1.25, 24 file | Không lỗi cú pháp | Lint toàn bộ file liên quan đạt | PASS |
+| CHECK02 | PHP syntax | PHP8.1.25 và PHP8.6.1, toàn bộ file liên quan | Không lỗi cú pháp | Lint toàn bộ file liên quan đạt | PASS |
 | CHECK03 | Migration idempotent | Chạy lại migrate-member-a.php | Không thay dữ liệu/cột trùng | already exists; no changes | PASS |
 | CHECK04 | Git diff | git diff --check | Không lỗi whitespace | Exit0 | PASS |
 | CHECK05 | Môi trường HTTP | PHP8000, Vite5173, DB3307, SMTP1025 | HTTP/DB/mail hoạt động | API và SMTP local thực tế đạt | PASS |
 
-## Thiếu bằng chứng / chặn nghiệm thu
+## Tình trạng BLOCK01–BLOCK10 sau nghiệm thu
 
-| ID | Nội dung | Đầu vào / Mong đợi | Thực tế | Trạng thái |
-|---|---|---|---|---|
-| BLOCK01 | Browser login/logout/refresh/Back | Tương tác browser thật | CUA không có browser, native pipe unavailable | BLOCKED |
-| BLOCK02 | Form No8/No9 | Click bộ lọc, modal, 3 bước, submit lặp | API và SSR đạt; chưa chạy browser | BLOCKED |
-| BLOCK03 | Profile/password UI | Upload, cập nhật header, password | API và SSR đạt; chưa chạy browser | BLOCKED |
-| BLOCK04 | Mobile/keyboard/focus | Viewport mobile và tương tác thật | Chưa có browser | BLOCKED |
-| BLOCK05 | Console/network browser | Không có JS errors/request lỗi bất thường | Chưa có công cụ browser | BLOCKED |
-| BLOCK06 | SMTP Internet/TLS | Email tới hộp thư thật | Chỉ có Mailpit local; chưa cấu hình SMTP thật | BLOCKED |
-| BLOCK07 | PHP8.6.x | Chạy test bằng runtime yêu cầu | VC runtime không tương thích PHP portable8.6.1; test đang dùng8.1.25 | BLOCKED |
-| BLOCK08 | HTTP qua Apache | Xác minh SAPI Apache | CLI Apache/config đã kiểm tra, không chạy HTTP qua Apache | BLOCKED |
-| BLOCK09 | No10/No13/No18 toàn nhóm | Ghép B/C | Nghiệp vụ B/C chưa có; giữ route và thông báo chờ | BLOCKED |
-| BLOCK10 | Scheduler NC | Batch tự chạy mỗi giờ | CLI fixture đạt; chưa cài Task Scheduler để tránh xóa định kỳ khi chưa nghiệm thu BB | BLOCKED |
+| Blocker | Trạng thái mới | Bằng chứng |
+|---|---|---|
+| BLOCK01 | PASS | Edge thật: login/logout, session, sai quyền, reload, Back/Forward |
+| BLOCK02 | PASS | No8 search/filter/paging, modal; No9 ba bước, upload và chống submit lặp |
+| BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
+| BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
+| BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
+| BLOCK06 | BLOCKED | Gmail STARTTLS/certificate đạt; AUTH curl67; chưa thư tới inbox để xác nhận |
+| BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
+| BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
+| BLOCK09 | BLOCKED (toàn nhóm) | Remote chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
+| BLOCK10 | PASS | Batch khóa DB chống trùng; TaskScheduler Limited chạy fixture exit0, repeat1h, gỡ ngay |
 
-Tổng ghi nhận trong báo cáo: **190 PASS / 0 FAIL / 10 BLOCKED**. Các ca BLOCKED không được đổi thành PASS nhờ unit/SSR. Kết luận toàn bộ A: **PARTIAL**.
+Tổng **224 PASS / 0 FAIL / 2 BLOCKED**. Trạng thái blocker là tổng hợp, không cộng lại các test đã tính. Phần A độc lập PARTIAL do SMTP; tích hợp toàn nhóm PARTIAL. Xem acceptance-report.md cho 34 assertion mới và bằng chứng thực tế.
 
 ## Những lỗi đã phát hiện và sửa
 
