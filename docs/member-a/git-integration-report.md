@@ -56,3 +56,7 @@ Merge gi? hai parent A c? v? main m?i, kh?ng rebase/force push. K?t qu? h?i quy,
 ## Kết quả nhánh thử
 
 Main mới và A cũ đều là ancestor của merge commit `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Toàn bộ hồi quy đã chạy lại đạt224 ca/check không cộng trùng. Ngoài báo cáo/evidence, chỉ sửa tests/acceptance/scheduler.ps1 để chờ kết quả Scheduler cuối cùng và lưu FAIL khi lỗi; source sản phẩm, các test còn lại và mọi file B/C giữ nguyên so với A cũ. Chi tiết hai lần false failure trước sửa và ba lượt xác nhận sau sửa nằm ở acceptance-report.md.
+
+## X?c minh GitHub sau push
+
+GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.

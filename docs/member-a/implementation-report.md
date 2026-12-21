@@ -86,3 +86,7 @@ Không thay B model/category.php, catalogRoutes, C loanRoutes hoặc view lịch
 - Scheduler: PASS trên fixture — tạo/chạy task quyền Limited, kết quả0, xóa đúng một ID fixture, kiểm tra gỡ task. Không để lại lịch xóa dữ liệu thật.
 
 Chi tiết từng kiểm thử: [test-report.md](test-report.md). Chạy lại: [windows-setup.md](windows-setup.md). Contract tích hợp: [handover.md](handover.md).
+
+## X?c minh GitHub sau push
+
+GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.

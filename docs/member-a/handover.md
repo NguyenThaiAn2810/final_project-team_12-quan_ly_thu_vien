@@ -73,3 +73,7 @@ Task Scheduler fixture đã chạy và gỡ; không để lại task định k�
 ## Phối hợp B sau khi main được dựng lại
 
 Không lấy nguyên controller categories từ B để ghi đè: nó trùng code A hiện có ngoại trừ thiếu `auth_require_csrf()` cho non-GET. Giữ guard đó; client dùng services/api.js sẽ tự lấy token cùng cookie. Ba file model/view giống hệt, không có khác biệt nghiệp vụ cần quyết định. B cần mở PR riêng trên main mới; C review B theo quy ước. No10 dùng lại ReaderFields và validation reader, không đổi field/schema hoặc dùng id client cho Hồ sơ. No13/18 gọi auth guard theo role và migration auth_version trước khi tích hợp.
+
+## X?c minh GitHub sau push
+
+GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.

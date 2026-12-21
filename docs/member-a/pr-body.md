@@ -7,6 +7,8 @@ Phần A bảo toàn login/logout/session/role, đăng ký/kích hoạt, No8/No9
 - Không merge nhánh B chưa review. B833e5c3 trùng ba model/view categories và controller chỉ thiếu dòng CSRF A đã có; giữ No2–No3 hiện có và guard đó.
 - B `dtai168` đã được xác minh qua tác giả commit; review chéo B review A. Chưa gửi yêu cầu review vì SMTP chưa đạt.
 
+GitHub sau push x?c nh?n **mergeable=true / clean**, PR v?n **Draft**. Main v? nh?nh B kh?ng thay ??i.
+
 ## Validation sau merge
 
 **224 PASS / 0 FAIL / 2 BLOCKED**, đếm một lần mỗi ca: 158 API +27 unit/SSR +23 Edge E2E +9 batch +1 Scheduler +1 log +5 checks. API/lint chạy cả Apache8.1 và PHP8.6; Vue production build và migration idempotent đạt. E2E gồm No2–No3, CSRF/role/session, upload, keyboard, responsive và console/network. Scheduler poller đã sửa lỗi coi 0x41301 là exit code cuối; ba lần thử fixture liên tiếp đạt và task đã gỡ. Không cộng lặp các lần runtime/rerun.

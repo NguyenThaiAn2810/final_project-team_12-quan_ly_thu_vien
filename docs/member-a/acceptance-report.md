@@ -101,3 +101,7 @@ No10 B, No13/No18 C chưa có trong remote main/feat/b-categories; giữ đườ
 ## Giới hạn còn lại và PR
 
 Chỉ BLOCK06 và phụ thuộc BLOCK09 còn mở. PR #1 tiếp tục Draft, chưa yêu cầu dtai168 review vì email bắt buộc chưa đạt. Không merge main. Config thật, CA/runtime, DB/mailbox, log và dữ liệu cá nhân không commit; chỉ mã test, script, metadata và screenshot fixture được bàn giao.
+
+## X?c minh GitHub sau push
+
+GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.
