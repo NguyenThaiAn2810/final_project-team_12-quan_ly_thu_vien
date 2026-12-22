@@ -6,13 +6,13 @@ Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch
 
 Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
 
-App Password cũ đã bị chia sẻ theo thông tin người dùng: **không tái sử dụng trong đợt này**. Kết quả curl67/TLS0 là bằng chứng lịch sử, không phải một lượt AUTH mới. Hiện chờ chủ tài khoản thu hồi mật khẩu cũ, nhập App Password mới tại máy và xác nhận. Chưa gửi email Internet bằng credential cũ; chưa xác nhận inbox activation/reset. BLOCK06 tiếp tục BLOCKED.
+App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào báo cáo. `smtp-connect.php` đạt `connected=true`, `curl_code=0`, `tls_verify_result=0`. `smtp-live.php` đã gửi activation và reset qua Gmail; người nhận xác nhận đã nhận cả hai thư, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance ghi `status=1`, `activation_token=NULL`, `reset_requested=0`, `auth_version=2`. BLOCK06 PASS.
 
-`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. Chưa yêu cầu review và giữ Draft vì SMTP thật chưa hoàn tất. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng. GitHub mergeability sau push được ghi ở cuối báo cáo khi xác minh xong.
+B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
 
 Kết quả cuối được tạo từ các lần chạy lệnh thực tế trên Windows. Không cộng lặp một ca qua nhiều lần chạy.
 
-**224 PASS / 0 FAIL / 2 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. [Chi tiết và screenshot](acceptance-report.md).
+**224 PASS / 0 FAIL / 1 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. SMTP live PASS được ghi riêng trong acceptance-summary.json. [Chi tiết và screenshot](acceptance-report.md).
 
 ## API nghiệp vụ mới — DB thật, PHP thật, Vite proxy và SMTP Mailpit
 
@@ -230,13 +230,13 @@ API auth/registration dùng PHP/DB/Mailpit thật; test store và router/SSR dù
 | BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
 | BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
 | BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
-| BLOCK06 | BLOCKED | Chờ thu hồi credential cũ/nhập App Password mới; curl67/TLS0 là lịch sử; chưa xác nhận inbox |
+| BLOCK06 | PASS | Gmail STARTTLS/AUTH đạt; người nhận xác nhận activation/reset và đăng nhập mật khẩu mới; DB token/version đã kiểm tra |
 | BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
 | BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
 | BLOCK09 | BLOCKED (toàn nhóm) | main/feat/b-categories chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
 | BLOCK10 | PASS | Batch khóa DB chống trùng; TaskScheduler Limited chạy fixture exit0, repeat1h, gỡ ngay |
 
-Tổng **224 PASS / 0 FAIL / 2 BLOCKED**. Trạng thái blocker là tổng hợp, không cộng lại các test đã tính. Phần A độc lập PARTIAL do SMTP; tích hợp toàn nhóm PARTIAL. Xem acceptance-report.md cho 34 assertion mới và bằng chứng thực tế.
+Tổng **224 PASS / 0 FAIL / 1 BLOCKED**. Phần A độc lập PASS; tích hợp toàn nhóm PARTIAL do BLOCK09. Xem acceptance-report.md và acceptance-summary.json cho bằng chứng thực tế.
 
 ## Những lỗi đã phát hiện và sửa
 
@@ -251,4 +251,4 @@ Log máy cục bộ tại .runtime/final-*.log và JSON kết quả (ignored). B
 
 ## X?c minh GitHub sau push
 
-GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.
+GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.

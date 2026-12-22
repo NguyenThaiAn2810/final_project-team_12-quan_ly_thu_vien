@@ -6,13 +6,13 @@ Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch
 
 Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
 
-App Password cũ đã bị chia sẻ theo thông tin người dùng: **không tái sử dụng trong đợt này**. Kết quả curl67/TLS0 là bằng chứng lịch sử, không phải một lượt AUTH mới. Hiện chờ chủ tài khoản thu hồi mật khẩu cũ, nhập App Password mới tại máy và xác nhận. Chưa gửi email Internet bằng credential cũ; chưa xác nhận inbox activation/reset. BLOCK06 tiếp tục BLOCKED.
+App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào tài liệu. SMTP connect đạt; người nhận xác nhận activation/reset tới inbox, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance đã kiểm tra token được xóa, cờ reset tắt và `auth_version=2`. BLOCK06 PASS.
 
-`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. Chưa yêu cầu review và giữ Draft vì SMTP thật chưa hoàn tất. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng. GitHub mergeability sau push được ghi ở cuối báo cáo khi xác minh xong.
+B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
 
-Kết luận cập nhật **PARTIAL**: đã nghiệm thu Edge/Playwright, Apache, PHP 8.6.1 và Scheduler fixture. SMTP Gmail kết nối STARTTLS/xác minh chứng chỉ đạt nhưng xác thực bị từ chối (curl67), chưa có thư tới inbox để xác nhận. Tích hợp B/C vẫn PARTIAL; không dùng phụ thuộc B/C để chặn các chức năng A độc lập.
+Kết luận cập nhật **PASS cho phần A**: Edge/Playwright, Apache, PHP 8.6.1, Scheduler và SMTP Gmail thật đều đạt. Tích hợp B/C vẫn PARTIAL do BLOCK09; không dùng phụ thuộc B/C để chặn các chức năng A độc lập.
 
-Đợt xử lý blocker bắt đầu từ `f43c3fae01395e0e9d22fd162038a80d77784af1`, tiếp tục PR #1. [Báo cáo nghiệm thu mới nhất](acceptance-report.md) là nguồn trạng thái hiện tại; các số liệu T2/T4 trước đây được giữ làm lịch sử. Tổng hiện tại: **224 PASS, 0 FAIL, 2 BLOCKED** theo cách đếm trong test-report.md.
+Đợt xử lý blocker bắt đầu từ `f43c3fae01395e0e9d22fd162038a80d77784af1`, tiếp tục PR #1. [Báo cáo nghiệm thu mới nhất](acceptance-report.md) là nguồn trạng thái hiện tại; các số liệu T2/T4 trước đây được giữ làm lịch sử. Tổng hiện tại: **224 PASS, 0 FAIL, 1 BLOCKED** theo cách đếm trong test-report.md; SMTP live PASS được ghi riêng.
 
 ## Git và nguồn yêu cầu (lịch sử các đợt trước; trạng thái mới ở đầu báo cáo)
 
@@ -80,7 +80,7 @@ Không thay B model/category.php, catalogRoutes, C loanRoutes hoặc view lịch
 ## Trạng thái còn lại
 
 - Browser/console/mobile/Back-F5: PASS — 23 ca Edge headless/Playwright qua Apache production, có screenshot fixture.
-- SMTP thật: BLOCKED — cấu hình Gmail có đủ trường, STARTTLS/chứng chỉ đạt; AUTH bị từ chối curl67. Cần chủ tài khoản sửa App Password rồi xác nhận hai email tới inbox thật và luồng kích hoạt/reset. Chưa thể đánh dấu COMPLETE hoặc Ready for review.
+- SMTP thật: PASS — smtp-connect.php đạt; người nhận xác nhận activation/reset tới inbox, bấm liên kết và đăng nhập mật khẩu mới. BLOCK09 của B/C còn mở; không tự chuyển PR Ready.
 - PHP8.6: PASS — runtime portable chính thức đã xác minh, chạy toàn bộ 158 API assertion và lint; 27 unit/SSR chung đạt.
 - No10 B, No13/18 C: phụ thuộc chưa có trên remote; giữ interface/route. Đây là hạn chế tích hợp toàn nhóm, không phải thiếu nghiệp vụ A độc lập.
 - Scheduler: PASS trên fixture — tạo/chạy task quyền Limited, kết quả0, xóa đúng một ID fixture, kiểm tra gỡ task. Không để lại lịch xóa dữ liệu thật.
@@ -89,4 +89,4 @@ Chi tiết từng kiểm thử: [test-report.md](test-report.md). Chạy lại: 
 
 ## X?c minh GitHub sau push
 
-GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.
+GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.

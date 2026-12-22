@@ -3,7 +3,7 @@
   "additional_checks_pass": 5,
   "total_pass": 224,
   "fail": 0,
-  "blocked": 2,
+  "blocked": 1,
   "counting": "158 API + 27 unit/SSR + 23 E2E + 9 batch + 1 Scheduler + 1 log; API repeated on two runtimes is counted once",
   "api_matrices": [
     {
@@ -445,15 +445,19 @@
     "host": "smtp.gmail.com",
     "port": 587,
     "encryption": "STARTTLS",
-    "historical_probe": {
-      "tls_verify_result": 0,
-      "auth_curl_code": 67
-    },
-    "current_status": "WAITING_FOR_USER_TO_REVOKE_OLD_AND_CONFIGURE_NEW_APP_PASSWORD",
+    "tls_verify_result": 0,
+    "auth_curl_code": 0,
+    "current_status": "PASS",
     "old_credential_reused_in_this_run": false,
-    "fresh_credential_confirmed": false,
-    "activation_inbox_delivery": "NOT_CONFIRMED",
-    "reset_inbox_delivery": "NOT_CONFIRMED"
+    "fresh_credential_confirmed": true,
+    "activation_inbox_delivery": "CONFIRMED_BY_USER",
+    "reset_inbox_delivery": "CONFIRMED_BY_USER",
+    "activation_db_status": 1,
+    "activation_token_cleared": true,
+    "reset_requested_cleared": true,
+    "auth_version_after_reset": 2,
+    "old_session_revoked_by_auth_version": true,
+    "credential_values_recorded": false
   },
   "dependencies": {
     "No10": "B not implemented",

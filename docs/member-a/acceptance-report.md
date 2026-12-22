@@ -1,4 +1,4 @@
-# Nghiệm thu xử lý blocker phần A — cập nhật 21/12/2026
+# Nghiệm thu xử lý blocker phần A — cập nhật 22/12/2026
 
 ## Hồi quy sau hợp nhất main mới
 
@@ -6,13 +6,13 @@ Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch
 
 Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
 
-App Password cũ đã bị chia sẻ theo thông tin người dùng: **không tái sử dụng trong đợt này**. Kết quả curl67/TLS0 là bằng chứng lịch sử, không phải một lượt AUTH mới. Hiện chờ chủ tài khoản thu hồi mật khẩu cũ, nhập App Password mới tại máy và xác nhận. Chưa gửi email Internet bằng credential cũ; chưa xác nhận inbox activation/reset. BLOCK06 tiếp tục BLOCKED.
+App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào báo cáo. `smtp-connect.php` đạt `connected=true`, `curl_code=0`, `tls_verify_result=0`. `smtp-live.php` đã gửi activation và reset qua Gmail; người nhận xác nhận đã nhận cả hai thư, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance ghi `status=1`, `activation_token=NULL`, `reset_requested=0`, `auth_version=2`. BLOCK06 PASS.
 
-`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. Chưa yêu cầu review và giữ Draft vì SMTP thật chưa hoàn tất. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng. GitHub mergeability sau push được ghi ở cuối báo cáo khi xác minh xong.
+`dtai168` được người dùng xác định là B và GitHub API xác minh là tác giả commit B `833e5c3`; quy ước B review A có trong assigne_list.md/CONVENTIONS.md. SMTP thật đã hoàn tất; PR vẫn Draft và chưa yêu cầu review khi chưa có sự đồng ý của người dùng. No10/13/18 chưa có; đây là BLOCK09 tích hợp toàn nhóm riêng.
 
-**224 PASS / 0 FAIL / 2 BLOCKED**. Trong đó 219 assertion có mã và 5 kiểm tra bổ sung. Không cộng lặp 158 API assertion khi chạy lại trên hai runtime; 8 blocker được đóng là trạng thái tổng hợp, không cộng thêm lần nữa vào số PASS.
+**224 PASS / 0 FAIL / 1 BLOCKED**. Trong đó 219 assertion có mã và 5 kiểm tra bổ sung. Không cộng lặp 158 API assertion khi chạy lại trên hai runtime; BLOCK09 là phụ thuộc tích hợp, không cộng thêm lần nữa vào số PASS.
 
-**Phần A độc lập: PARTIAL** vì SMTP Internet chưa xác thực được và chưa xác nhận inbox. **Tích hợp toàn nhóm: PARTIAL**, còn No10 của B, No13/18 của C. PR #1 giữ Draft; không tự merge hoặc báo Ready khi email bắt buộc chưa đạt.
+**Phần A độc lập: PASS**; SMTP Internet đã xác thực và người nhận đã xác nhận activation/reset. **Tích hợp toàn nhóm: PARTIAL** do No10 của B, No13/18 của C. PR #1 giữ Draft; không tự merge hoặc báo Ready khi chưa có sự đồng ý của người dùng.
 
 ## Tình trạng blocker
 
@@ -23,7 +23,7 @@ App Password cũ đã bị chia sẻ theo thông tin người dùng: **không t�
 | BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
 | BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
 | BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
-| BLOCK06 | BLOCKED | Chờ thu hồi credential cũ/nhập App Password mới; curl67/TLS0 là lịch sử; chưa xác nhận inbox |
+| BLOCK06 | PASS | Gmail STARTTLS/AUTH đạt; người nhận xác nhận activation/reset và đăng nhập mật khẩu mới; DB token/version đã kiểm tra |
 | BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
 | BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
 | BLOCK09 | BLOCKED (toàn nhóm) | main/feat/b-categories chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
@@ -84,11 +84,11 @@ Fault-injection SMTP lỗi trong fixture kiểm tra rollback hash/cờ/avatar. P
 
 9 ca bổ sung BATCH03–BATCH11 đạt: chống đồng thời bằng DB GET_LOCK/exit75, không kết hợp apply+dry-run, giữ active/recent/history, xóa fixture hết hạn, chạy lặp idempotent, có log. Scheduler thực tế tạo task Team12A-AcceptanceBatch quyền Limited/IgnoreNew, trigger mỗi giờ, chạy ngay một lần trên đúng ID fixture, LastTaskResult0, kiểm tra user đã xóa, gỡ task trong finally. Không để lại lịch xóa dữ liệu thật. Kết quả Scheduler được lưu trong summary.
 
-## SMTP Internet — chưa nghiệm thu đạt
+## SMTP Internet — PASS
 
-Cấu hình Gmail đã có host smtp.gmail.com/587/tls, username/password/recipient và sender trùng username. Kết nối STARTTLS và kiểm tra certificate có tls_verify_result=0, nhưng Gmail từ chối AUTH (curl67). Lượt gửi kích hoạt bị từ chối, hệ thống rollback; không có bằng chứng email kích hoạt/reset tới inbox. Không coi SMTP_ACCEPTED là INBOX_DELIVERED.
+`smtp-connect.php` đạt `connected=true`, `curl_code=0`, `tls_verify_result=0`. `smtp-live.php` đã gửi activation và reset qua Gmail; người nhận xác nhận đã nhận cả hai thư, bấm liên kết activation và đăng nhập bằng mật khẩu mới. Không ghi credential/token vào báo cáo.
 
-Chủ tài khoản cần kiểm tra đúng Gmail/App Password16ký tự/2-Step Verification; nếu bị chính sách tổ chức hoặc Advanced Protection hạn chế thì dùng SMTP hợp lệ khác do mình quản lý. Không gửi password qua chat. Helper smtp-live.php dùng DB acceptance và link Apache8080, không in token/password, xóa bản sao config trong finally. Sau sửa config cần gửi activation → người nhận xác nhận/bấm link → reset → người nhận xác nhận và đăng nhập bằng mật khẩu nhận được.
+Credential mới đã được xác nhận tại máy; giữ nguyên TLS verification. Helper smtp-live.php dùng DB acceptance và link Apache8080, không in token/password, xóa bản sao config trong finally. Người nhận đã xác nhận cả thư activation/reset và đăng nhập bằng mật khẩu mới.
 
 ## Rà soát bảo mật và PR
 
@@ -100,8 +100,8 @@ No10 B, No13/No18 C chưa có trong remote main/feat/b-categories; giữ đườ
 
 ## Giới hạn còn lại và PR
 
-Chỉ BLOCK06 và phụ thuộc BLOCK09 còn mở. PR #1 tiếp tục Draft, chưa yêu cầu dtai168 review vì email bắt buộc chưa đạt. Không merge main. Config thật, CA/runtime, DB/mailbox, log và dữ liệu cá nhân không commit; chỉ mã test, script, metadata và screenshot fixture được bàn giao.
+Chỉ phụ thuộc BLOCK09 còn mở. PR #1 tiếp tục Draft; không tự chuyển Ready, approve hoặc merge. Config thật, CA/runtime, DB/mailbox, log và dữ liệu cá nhân không commit; chỉ mã test, script, metadata và screenshot fixture được bàn giao.
 
 ## X?c minh GitHub sau push
 
-GitHub API x?c nh?n PR #1 t?i commit m?/b?ng ch?ng `00abcabf32add7a66fd83149432756d022af08aa`: **mergeable=true, mergeable_state=clean, draft=true**; base main gi? `7761dfd2202604094bcb8c72ed14af6477dba08b`. Nh?nh A ???c fast-forward t? nh?nh th? r?i push b?nh th??ng. Main/B kh?ng thay ??i. B `dtai168` ?? x?c minh, ch?a y?u c?u review v? BLOCK06 ch?a ho?n t?t. C?c c?p nh?t b?o c?o sau snapshot n?y kh?ng thay m? s?n ph?m ho?c test ?? ki?m ch?ng. Backup local gi? nguy?n; kh?ng force push, approve ho?c merge main.
+GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.
