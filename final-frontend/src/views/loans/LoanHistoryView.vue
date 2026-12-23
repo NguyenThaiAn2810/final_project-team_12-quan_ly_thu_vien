@@ -5,8 +5,16 @@ import api from '@/services/api';
 const mode = ref('book');
 const page = ref(1);
 const perPage = ref(10);
-const filters = reactive({ q: '', from_date: '', to_date: '' });
-const applied = reactive({ q: '', from_date: '', to_date: '' });
+function isoDate(date) {
+  return date.toISOString().slice(0, 10);
+}
+const today = new Date();
+const defaultDates = {
+  from_date: isoDate(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate())),
+  to_date: isoDate(today),
+};
+const filters = reactive({ q: '', ...defaultDates });
+const applied = reactive({ q: '', ...defaultDates });
 const items = ref([]);
 const pagination = ref({ page: 1, per_page: 10, total: 0, total_pages: 1 });
 const loading = ref(false);
@@ -63,7 +71,7 @@ function submitFilters() {
 }
 
 function resetFilters() {
-  Object.assign(filters, { q: '', from_date: '', to_date: '' });
+  Object.assign(filters, { q: '', ...defaultDates });
   Object.assign(applied, filters);
   page.value = 1;
   fetchHistory();

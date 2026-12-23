@@ -27,8 +27,11 @@ function ledger_history_filters(array $query): array
         throw new ApiException(422, 'Từ khóa không hợp lệ.', ['q' => 'Tối đa 100 ký tự UTF-8.']);
     }
     $keyword = trim($keyword);
-    $from = ledger_history_date($query['from_date'] ?? ($query['from'] ?? null), 'from_date');
-    $to = ledger_history_date($query['to_date'] ?? ($query['to'] ?? null), 'to_date');
+    $today = new DateTimeImmutable('today');
+    $from = ledger_history_date($query['from_date'] ?? ($query['from'] ?? null), 'from_date')
+        ?? $today->modify('-12 months')->format('Y-m-d');
+    $to = ledger_history_date($query['to_date'] ?? ($query['to'] ?? null), 'to_date')
+        ?? $today->format('Y-m-d');
     if ($from !== null && $to !== null && $from > $to) {
         throw new ApiException(422, 'Khoảng ngày không hợp lệ.', ['date_range' => 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.']);
     }
