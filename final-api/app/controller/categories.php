@@ -13,6 +13,7 @@ require_once __DIR__ . '/../model/category.php';
 function validate_category_input(array $input, CategoryModel $model, ?int $excludeId = null): array
 {
     $errors = [];
+    $duplicateErrors = [];
 
     // 1. Mã thể loại: bắt buộc, tối đa 10 ký tự, chữ in hoa & số, không trùng
     $rawCode = $input['code'] ?? '';
@@ -24,7 +25,7 @@ function validate_category_input(array $input, CategoryModel $model, ?int $exclu
     } elseif (!preg_match('/^[A-Z0-9]+$/', $code)) {
         $errors['code'] = 'Mã chỉ gồm chữ in hoa và số.';
     } elseif ($model->existsByCode($code, $excludeId)) {
-        $errors['code'] = 'Mã thể loại đã tồn tại.';
+        $duplicateErrors['code'] = 'Mã thể loại đã tồn tại.';
     }
 
     // 2. Tên thể loại: bắt buộc, tối đa 50 ký tự, không trùng
@@ -35,7 +36,7 @@ function validate_category_input(array $input, CategoryModel $model, ?int $exclu
     } elseif (mb_strlen($name, 'UTF-8') > 50) {
         $errors['name'] = 'Không nhập quá 50 ký tự.';
     } elseif ($model->existsByName($name, $excludeId)) {
-        $errors['name'] = 'Tên thể loại đã tồn tại.';
+        $duplicateErrors['name'] = 'Tên thể loại đã tồn tại.';
     }
 
     // 3. Thứ tự hiển thị: bắt buộc, số nguyên 0–999
@@ -63,6 +64,9 @@ function validate_category_input(array $input, CategoryModel $model, ?int $exclu
     if ($errors !== []) {
         throw new ApiException(422, 'Vui lòng kiểm tra lại thông tin đã nhập.', $errors);
     }
+    if ($duplicateErrors !== []) {
+        throw new ApiException(409, 'Mã hoặc tên thể loại đã tồn tại.', $duplicateErrors);
+    }
 
     return [
         'code' => $code,
@@ -87,6 +91,11 @@ class CategoryController
     {
         $keyword = search_keyword($query);
         $pagination = pagination_params(array_merge(['per_page' => 10], $query));
+        if (!in_array($pagination['per_page'], [10, 20], true)) {
+            throw new ApiException(422, 'Số dòng mỗi trang không hợp lệ.', [
+                'per_page' => 'Chỉ hỗ trợ 10 hoặc 20 dòng mỗi trang.',
+            ]);
+        }
         $result = $this->model->search($keyword, $pagination);
         json_response(true, 'Tải danh sách thể loại thành công.', $result);
     }
