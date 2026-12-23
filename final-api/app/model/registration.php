@@ -65,7 +65,9 @@ class RegistrationModel
             $stmt->execute(['token' => $token]);
             $row = $stmt->fetch();
             if (!$row) throw new ApiException(400, 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.');
-            if (!(bool) $row['valid']) throw new ApiException(410, 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.');
+            // MySQL may return a computed boolean as the string "0"; cast
+            // numerically so an expired token can never be accepted.
+            if ((int) $row['valid'] !== 1) throw new ApiException(410, 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.');
             $stmt = $this->connection->prepare('UPDATE users SET status = 1, activation_token = NULL, token_expired = NULL WHERE id = :id AND status = 0');
             $stmt->execute(['id' => $row['id']]);
             $this->connection->commit();
