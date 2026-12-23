@@ -96,7 +96,12 @@ function store_book_cover(): ?string
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
-    require_admin();
+    $admin = auth_current_admin();
+    if ($method === 'GET') {
+        if ($admin === null) require_user();
+    } elseif ($admin === null) {
+        require_admin();
+    }
     if ($method !== 'GET') auth_require_csrf();
     $id = isset($_GET['id']) ? positive_integer($_GET['id'], 'id') : null;
     $model = new BookModel(db());

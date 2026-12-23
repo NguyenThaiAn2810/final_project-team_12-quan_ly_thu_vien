@@ -39,6 +39,18 @@ class ReaderModel
         if ($errors) throw new ApiException(422, 'Vui lòng kiểm tra thông tin bạn đọc.', $errors);
     }
 
+    public function find(int $id): ?array
+    {
+        $stmt=$this->connection->prepare('SELECT id,name,email,type,user_code,description,avatar,status FROM users WHERE id=? LIMIT 1');$stmt->execute([$id]);$row=$stmt->fetch();return $row===false?null:$row;
+    }
+
+    public function updateReader(int $id, array $values, ?array $avatar): array
+    {
+        $current=$this->find($id);if(!$current)throw new ApiException(404,'Không tìm thấy bạn đọc.');
+        $errors=[];$stmt=$this->connection->prepare('SELECT id FROM users WHERE email=? AND id<>?');$stmt->execute([$values['email'],$id]);if($stmt->fetch())$errors['email']='Email đã được đăng ký.';$stmt=$this->connection->prepare('SELECT id FROM users WHERE user_code=? AND id<>?');$stmt->execute([$values['user_code'],$id]);if($stmt->fetch())$errors['user_code']='Mã đã tồn tại.';if($errors)throw new ApiException(422,'Vui lòng kiểm tra thông tin.',$errors);
+        $new=store_reader_avatar($avatar);$this->connection->beginTransaction();try{$stmt=$this->connection->prepare('UPDATE users SET name=?,email=?,type=?,user_code=?,description=?,avatar=? WHERE id=?');$stmt->execute([$values['name'],$values['email'],$values['type'],$values['user_code'],$values['description'],$new??$current['avatar'],$id]);$this->connection->commit();}catch(Throwable $e){if($this->connection->inTransaction())$this->connection->rollBack();delete_registration_avatar($new);throw $e;}if($new)delete_registration_avatar($current['avatar']);return $this->find($id);
+    }
+
     public function create(array $values, array $avatar): void
     {
         $this->assertUnique($values);

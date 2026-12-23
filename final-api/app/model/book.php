@@ -35,13 +35,14 @@ final class BookModel
         if (!in_array($paging['per_page'], [10, 20], true)) throw new ApiException(422, 'Chỉ hỗ trợ 10 hoặc 20 dòng/trang.');
         $filter = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $joins = ' FROM books b INNER JOIN categories c ON c.id = b.category_id
-                   LEFT JOIN (SELECT book_id, COUNT(*) AS open_count FROM book_transactions WHERE return_actual_date IS NULL GROUP BY book_id) opened ON opened.book_id = b.id';
+                   LEFT JOIN (SELECT book_id, COUNT(*) AS open_count, MIN(return_plan_date) AS next_available_date FROM book_transactions WHERE return_actual_date IS NULL GROUP BY book_id) opened ON opened.book_id = b.id';
         $count = $this->db->prepare('SELECT COUNT(*)' . $joins . $filter);
         $this->bind($count, $params); $count->execute(); $total = (int) $count->fetchColumn();
         $stmt = $this->db->prepare('SELECT b.id, b.category_id, c.code AS category_code, c.name AS category_name,
                     b.isbn, b.name, b.author, b.publisher, b.publish_year, b.shelf, b.quantity, b.cover, b.description,
                     COALESCE(opened.open_count, 0) AS borrowed_count,
-                    GREATEST(b.quantity - COALESCE(opened.open_count, 0), 0) AS available_count
+                    GREATEST(b.quantity - COALESCE(opened.open_count, 0), 0) AS available_count,
+                    CASE WHEN b.quantity - COALESCE(opened.open_count, 0) > 0 THEN NULL ELSE opened.next_available_date END AS next_available_date
                     ' . $joins . $filter . ' ORDER BY b.id DESC LIMIT :limit OFFSET :offset');
         $this->bind($stmt, $params); $stmt->bindValue(':limit', $paging['per_page'], PDO::PARAM_INT); $stmt->bindValue(':offset', $paging['offset'], PDO::PARAM_INT); $stmt->execute();
         return ['items' => array_map([$this, 'normalize'], $stmt->fetchAll()), 'pagination' => [
