@@ -1,10 +1,20 @@
 # Báo cáo triển khai toàn bộ phần A — Team 12
 
-Kết luận cập nhật **PARTIAL**: đã nghiệm thu Edge/Playwright, Apache, PHP 8.6.1 và Scheduler fixture. SMTP Gmail kết nối STARTTLS/xác minh chứng chỉ đạt nhưng xác thực bị từ chối (curl67), chưa có thư tới inbox để xác nhận. Tích hợp B/C vẫn PARTIAL; không dùng phụ thuộc B/C để chặn các chức năng A độc lập.
+## Hồi quy sau hợp nhất main mới
 
-Đợt xử lý blocker bắt đầu từ `f43c3fae01395e0e9d22fd162038a80d77784af1`, tiếp tục PR #1. [Báo cáo nghiệm thu mới nhất](acceptance-report.md) là nguồn trạng thái hiện tại; các số liệu T2/T4 trước đây được giữ làm lịch sử. Tổng hiện tại: **224 PASS, 0 FAIL, 2 BLOCKED** theo cách đếm trong test-report.md.
+Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
 
-## Git và nguồn yêu cầu
+Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+
+App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào tài liệu. SMTP connect đạt; người nhận xác nhận activation/reset tới inbox, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance đã kiểm tra token được xóa, cờ reset tắt và `auth_version=2`. BLOCK06 PASS.
+
+B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
+
+Kết luận cập nhật **PASS cho phần A**: Edge/Playwright, Apache, PHP 8.6.1, Scheduler và SMTP Gmail thật đều đạt. Tích hợp B/C vẫn PARTIAL do BLOCK09; không dùng phụ thuộc B/C để chặn các chức năng A độc lập.
+
+Đợt xử lý blocker bắt đầu từ `f43c3fae01395e0e9d22fd162038a80d77784af1`, tiếp tục PR #1. [Báo cáo nghiệm thu mới nhất](acceptance-report.md) là nguồn trạng thái hiện tại; các số liệu T2/T4 trước đây được giữ làm lịch sử. Tổng hiện tại: **224 PASS, 0 FAIL, 1 BLOCKED** theo cách đếm trong test-report.md; SMTP live PASS được ghi riêng.
+
+## Git và nguồn yêu cầu (lịch sử các đợt trước; trạng thái mới ở đầu báo cáo)
 
 - Repository `NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien`; tích hợp chính thức `main` theo remote default branch và quy ước nhóm.
 - Commit gốc của đợt này: `48593b47781a683ae1e786ee4635e3ebd4cd7218`; nhánh làm việc tiếp tục `feat/a-login-home`.
@@ -51,7 +61,7 @@ Thêm **một cột** `users.auth_version INT UNSIGNED NOT NULL DEFAULT 1`. Lý 
 
 ## Môi trường thực tế
 
-Windows 10 Pro 22H2 (10.0.19045), PowerShell 5.1. XAMPP PHP 8.1.25 với PDO/pdo_mysql/mbstring/session/json/openssl/fileinfo/curl. Apache CLI 2.4.58 có sẵn, cấu hình trỏ cùng XAMPP PHP; không chạy test HTTP bằng Apache, dùng PHP built-in server cổng 8000. Composer không có và dự án không cần Composer.
+Windows 10 Pro 22H2 (10.0.19045), PowerShell 5.1. XAMPP PHP 8.1.25 với PDO/pdo_mysql/mbstring/session/json/openssl/fileinfo/curl. Apache CLI 2.4.58 có sẵn, cấu hình trỏ cùng XAMPP PHP; ở đợt đầu dùng PHP built-in cổng8000; nghiệm thu hiện tại chạy HTTP Apache8080 và PHP8.6 HTTP8086. Composer không có và dự án không cần Composer.
 
 MariaDB 10.4.32 instance riêng loopback:3307, datadir .runtime/mysql; DB test A tiền tố quan_ly_thu_vien_test_a_. Không dùng dữ liệu XAMPP chính. Node hệ thống 24.19.0; build/test dùng portable Node 26.14.0; Vue 3.5.47/Vite 6.4.6. PHP và npm không được thêm tùy tiện vào PATH hệ thống.
 
@@ -70,9 +80,13 @@ Không thay B model/category.php, catalogRoutes, C loanRoutes hoặc view lịch
 ## Trạng thái còn lại
 
 - Browser/console/mobile/Back-F5: PASS — 23 ca Edge headless/Playwright qua Apache production, có screenshot fixture.
-- SMTP thật: BLOCKED — cấu hình Gmail có đủ trường, STARTTLS/chứng chỉ đạt; AUTH bị từ chối curl67. Cần chủ tài khoản sửa App Password rồi xác nhận hai email tới inbox thật và luồng kích hoạt/reset. Chưa thể đánh dấu COMPLETE hoặc Ready for review.
+- SMTP thật: PASS — smtp-connect.php đạt; người nhận xác nhận activation/reset tới inbox, bấm liên kết và đăng nhập mật khẩu mới. BLOCK09 của B/C còn mở; không tự chuyển PR Ready.
 - PHP8.6: PASS — runtime portable chính thức đã xác minh, chạy toàn bộ 158 API assertion và lint; 27 unit/SSR chung đạt.
 - No10 B, No13/18 C: phụ thuộc chưa có trên remote; giữ interface/route. Đây là hạn chế tích hợp toàn nhóm, không phải thiếu nghiệp vụ A độc lập.
 - Scheduler: PASS trên fixture — tạo/chạy task quyền Limited, kết quả0, xóa đúng một ID fixture, kiểm tra gỡ task. Không để lại lịch xóa dữ liệu thật.
 
 Chi tiết từng kiểm thử: [test-report.md](test-report.md). Chạy lại: [windows-setup.md](windows-setup.md). Contract tích hợp: [handover.md](handover.md).
+
+## X?c minh GitHub sau push
+
+GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.

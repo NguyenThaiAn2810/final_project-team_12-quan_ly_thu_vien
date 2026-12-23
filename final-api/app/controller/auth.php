@@ -10,21 +10,46 @@ require_once __DIR__ . '/../model/registration.php';
 function validate_login(array $input): array
 {
     $errors = [];
-    foreach (['login', 'password'] as $field) {
-        $value = $input[$field] ?? '';
-        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
-            $errors[$field] = 'Giá trị phải là chuỗi ký tự hợp lệ.';
-            continue;
+    $accountType = $input['account_type'] ?? null;
+    if ($accountType === 'auto' || $accountType === '') $accountType = null;
+    if ($accountType !== null && !is_string($accountType)) {
+        $errors['account_type'] = 'Loại tài khoản không hợp lệ.';
+    } elseif ($accountType !== null && !in_array($accountType, ['admin', 'user'], true)) {
+        $errors['account_type'] = 'Chọn admin hoặc user.';
+    }
+
+    // Support both the explicit contract (login_id/email) and the original
+    // auto-detected `login` field used by older clients.
+    $field = $accountType === 'admin' ? 'login_id' : ($accountType === 'user' ? 'email' : null);
+    if ($field === null && array_key_exists('login_id', $input)) $field = 'login_id';
+    if ($field === null && array_key_exists('email', $input)) $field = 'email';
+    if ($field === null) $field = 'login';
+    if ($accountType === null && $field === 'login_id') $accountType = 'admin';
+    if ($accountType === null && $field === 'email') $accountType = 'user';
+    $value = $input[$field] ?? ($input['login'] ?? '');
+    if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
+        $errors[$field] = 'Giá trị phải là chuỗi ký tự hợp lệ.';
+    } else {
+        $value = trim($value);
+        if ($value === '') {
+            $errors[$field] = $field === 'email' ? 'Hãy nhập email' : 'Hãy nhập login id';
+        } elseif ($field === 'email' && (!filter_var($value, FILTER_VALIDATE_EMAIL) || mb_strlen($value, 'UTF-8') > 100)) {
+            $errors[$field] = 'Hãy nhập email đúng định dạng, tối đa 100 ký tự.';
+        } elseif ($field !== 'email' && mb_strlen($value, 'UTF-8') < 4) {
+            $errors[$field] = 'Hãy nhập login id tối thiểu 4 ký tự';
         }
-        if ($field === 'login') $value = trim($value);
-        if ($value === '') $errors[$field] = $field === 'login' ? 'Hãy nhập login id' : 'Hãy nhập password';
-        elseif (mb_strlen($value, 'UTF-8') < ($field === 'login' ? 4 : 6)) {
-            $errors[$field] = $field === 'login' ? 'Hãy nhập login id tối thiểu 4 ký tự' : 'Hãy nhập mật khẩu tối thiểu 6 ký tự';
-        }
-        $input[$field] = $value;
+    }
+
+    $password = $input['password'] ?? '';
+    if (!is_string($password) || !mb_check_encoding($password, 'UTF-8')) {
+        $errors['password'] = 'Giá trị phải là chuỗi ký tự hợp lệ.';
+    } elseif ($password === '') {
+        $errors['password'] = 'Hãy nhập password';
+    } elseif (mb_strlen($password, 'UTF-8') < 6) {
+        $errors['password'] = 'Hãy nhập mật khẩu tối thiểu 6 ký tự';
     }
     if ($errors !== []) throw new ApiException(422, 'Vui lòng kiểm tra thông tin đăng nhập.', $errors);
-    return ['login' => $input['login'], 'password' => $input['password']];
+    return ['login' => $value, 'password' => $password, 'account_type' => $accountType];
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
@@ -75,7 +100,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         case 'login':
             require_method(['POST']);
             $input = validate_login(read_json_body());
-            $account = (new AuthModel(db()))->authenticate($input['login'], $input['password']);
+            $account = (new AuthModel(db()))->authenticate($input['login'], $input['password'], $input['account_type']);
             json_response(true, 'Đăng nhập thành công.', $account);
         case 'me':
             require_method(['GET']);

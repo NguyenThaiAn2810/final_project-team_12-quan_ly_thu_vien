@@ -1,8 +1,18 @@
 # Kết quả kiểm thử phần A
 
+## Hồi quy sau hợp nhất main mới
+
+Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
+
+Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+
+App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào báo cáo. `smtp-connect.php` đạt `connected=true`, `curl_code=0`, `tls_verify_result=0`. `smtp-live.php` đã gửi activation và reset qua Gmail; người nhận xác nhận đã nhận cả hai thư, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance ghi `status=1`, `activation_token=NULL`, `reset_requested=0`, `auth_version=2`. BLOCK06 PASS.
+
+B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
+
 Kết quả cuối được tạo từ các lần chạy lệnh thực tế trên Windows. Không cộng lặp một ca qua nhiều lần chạy.
 
-**224 PASS / 0 FAIL / 2 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. [Chi tiết và screenshot](acceptance-report.md).
+**224 PASS / 0 FAIL / 1 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. SMTP live PASS được ghi riêng trong acceptance-summary.json. [Chi tiết và screenshot](acceptance-report.md).
 
 ## API nghiệp vụ mới — DB thật, PHP thật, Vite proxy và SMTP Mailpit
 
@@ -209,7 +219,7 @@ API auth/registration dùng PHP/DB/Mailpit thật; test store và router/SSR dù
 | CHECK02 | PHP syntax | PHP8.1.25 và PHP8.6.1, toàn bộ file liên quan | Không lỗi cú pháp | Lint toàn bộ file liên quan đạt | PASS |
 | CHECK03 | Migration idempotent | Chạy lại migrate-member-a.php | Không thay dữ liệu/cột trùng | already exists; no changes | PASS |
 | CHECK04 | Git diff | git diff --check | Không lỗi whitespace | Exit0 | PASS |
-| CHECK05 | Môi trường HTTP | PHP8000, Vite5173, DB3307, SMTP1025 | HTTP/DB/mail hoạt động | API và SMTP local thực tế đạt | PASS |
+| CHECK05 | Môi trường HTTP | Apache8080/PHP8086, DB3307, Mailpit1025/8025 | HTTP/DB/mail hoạt động | API và SMTP local thực tế đạt | PASS |
 
 ## Tình trạng BLOCK01–BLOCK10 sau nghiệm thu
 
@@ -220,15 +230,17 @@ API auth/registration dùng PHP/DB/Mailpit thật; test store và router/SSR dù
 | BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
 | BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
 | BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
-| BLOCK06 | BLOCKED | Gmail STARTTLS/certificate đạt; AUTH curl67; chưa thư tới inbox để xác nhận |
+| BLOCK06 | PASS | Gmail STARTTLS/AUTH đạt; người nhận xác nhận activation/reset và đăng nhập mật khẩu mới; DB token/version đã kiểm tra |
 | BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
 | BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
-| BLOCK09 | BLOCKED (toàn nhóm) | Remote chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
+| BLOCK09 | BLOCKED (toàn nhóm) | main/feat/b-categories chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
 | BLOCK10 | PASS | Batch khóa DB chống trùng; TaskScheduler Limited chạy fixture exit0, repeat1h, gỡ ngay |
 
-Tổng **224 PASS / 0 FAIL / 2 BLOCKED**. Trạng thái blocker là tổng hợp, không cộng lại các test đã tính. Phần A độc lập PARTIAL do SMTP; tích hợp toàn nhóm PARTIAL. Xem acceptance-report.md cho 34 assertion mới và bằng chứng thực tế.
+Tổng **224 PASS / 0 FAIL / 1 BLOCKED**. Phần A độc lập PASS; tích hợp toàn nhóm PARTIAL do BLOCK09. Xem acceptance-report.md và acceptance-summary.json cho bằng chứng thực tế.
 
 ## Những lỗi đã phát hiện và sửa
+
+- Sau merge: Scheduler poller từng đọc kết quả tạm 0x41301 là lỗi; đã sửa, ba lượt thử liên tiếp đạt. Hai lỗi harness trước sửa không được giấu hoặc cộng thành ca PASS mới.
 
 - Build ban đầu báo thẻ option sai ở form bộ lọc và ReaderFields; đã sửa và build lại đạt.
 - Fixture No2/No3 ban đầu chứa chữ thường trái quy tắc B; sửa fixture sang mã in hoa, giữ nguyên validation nghiệp vụ B, hồi quy đạt.
@@ -236,3 +248,7 @@ Tổng **224 PASS / 0 FAIL / 2 BLOCKED**. Trạng thái blocker là tổng hợp
 - Migration chạy lại không thay DB. Test tự dọn fixture/ảnh/phiếu/email của mình; không xóa dữ liệu tài khoản cá nhân.
 
 Log máy cục bộ tại .runtime/final-*.log và JSON kết quả (ignored). Bảng này là bằng chứng đã loại bỏ email cá nhân, password, cookie, session/activation token.
+
+## X?c minh GitHub sau push
+
+GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.

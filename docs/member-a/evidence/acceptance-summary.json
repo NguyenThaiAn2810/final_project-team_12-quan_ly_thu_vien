@@ -3,7 +3,7 @@
   "additional_checks_pass": 5,
   "total_pass": 224,
   "fail": 0,
-  "blocked": 2,
+  "blocked": 1,
   "counting": "158 API + 27 unit/SSR + 23 E2E + 9 batch + 1 Scheduler + 1 log; API repeated on two runtimes is counted once",
   "api_matrices": [
     {
@@ -429,11 +429,12 @@
   "scheduler": {
     "id": "SCHEDULER01",
     "status": "PASS",
-    "last_task_result": 0,
     "fixture_only": true,
     "repeat_interval": "1 hour",
     "run_level": "Limited",
-    "removed": true
+    "removed": true,
+    "last_task_result": 0,
+    "last_state": "Ready"
   },
   "logging": {
     "id": "LOG01",
@@ -445,12 +446,65 @@
     "port": 587,
     "encryption": "STARTTLS",
     "tls_verify_result": 0,
-    "auth_curl_code": 67,
-    "inbox_delivery": "NOT_CONFIRMED"
+    "auth_curl_code": 0,
+    "current_status": "PASS",
+    "old_credential_reused_in_this_run": false,
+    "fresh_credential_confirmed": true,
+    "activation_inbox_delivery": "CONFIRMED_BY_USER",
+    "reset_inbox_delivery": "CONFIRMED_BY_USER",
+    "activation_db_status": 1,
+    "activation_token_cleared": true,
+    "reset_requested_cleared": true,
+    "auth_version_after_reset": 2,
+    "old_session_revoked_by_auth_version": true,
+    "credential_values_recorded": false
   },
   "dependencies": {
     "No10": "B not implemented",
     "No13": "C API not implemented",
     "No18": "C not implemented"
+  },
+  "integration": {
+    "verified_at": "2026-12-21T16:16:03+07:00",
+    "old_a": "4c591797aa6f1a0759768f727e2ba8a49655e52c",
+    "old_main": "f3027899b9d1e4d79388c34b546751d32de62cd5",
+    "main": "7761dfd2202604094bcb8c72ed14af6477dba08b",
+    "merge_commit": "3b501c4f316b0869ca576a28e7b36ffb28113d7a",
+    "backup_branch": "backup/a-pre-main-20261221-160803",
+    "temporary_branch": "integration/a-main-20261221-160803",
+    "main_is_ancestor": true,
+    "old_a_is_ancestor": true,
+    "conflicts_resolved": 19,
+    "source_preserved_at_merge": true,
+    "b_branch_merged": false,
+    "b_commit_compared": "833e5c3104f74f168e202f6685841f7c267192fe",
+    "b_author_verified": "dtai168",
+    "b_difference": "Only A adds CSRF on non-GET categories; other three blobs identical",
+    "regression_rerun": true,
+    "unit_ssr_pass": 27,
+    "production_build": "PASS",
+    "migration_idempotent": "PASS (twice)",
+    "diff_check": "PASS",
+    "conflict_markers": false,
+    "scheduler_polling_fix": "Wait for new run and a final result; 0x41301/0x41303 are transient. Three consecutive reruns PASS; tasks removed.",
+    "scheduler_failed_attempts_before_fix": 2,
+    "pr_number": 1,
+    "pr_mergeable_before": false,
+    "pr_mergeable_after": true,
+    "pr_draft": true,
+    "review_requested": false,
+    "github_verification": {
+      "number": 1,
+      "state": "open",
+      "draft": true,
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "html_url": "https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/1",
+      "head": "00abcabf32add7a66fd83149432756d022af08aa",
+      "base": "7761dfd2202604094bcb8c72ed14af6477dba08b",
+      "requested_reviewers": [],
+      "verified_at": "2026-12-21T16:17:45+07:00",
+      "head_description": "Verified code/evidence commit; subsequent documentation-only commits preserve this tested tree"
+    }
   }
 }

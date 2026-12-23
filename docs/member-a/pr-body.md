@@ -1,26 +1,23 @@
-Phần A gồm login/logout/role/session, đăng ký/kích hoạt, No8 quản lý bạn đọc, No9 thêm bạn đọc, quên/reset mật khẩu và No16 hồ sơ. Giữ PHP thuần/PDO/session và Vue3/Vite; không viết nghiệp vụ No10 của B hoặc No13/18 của C.
+Phần A bảo toàn login/logout/session/role, đăng ký/kích hoạt, No8/No9, quên/reset mật khẩu, hồ sơ/avatar, CSRF và batch. Main mới thay lịch sử, gây 19 conflict add/add/content với implementation A; merge giữ lịch sử đã giải quyết toàn bộ trên nhánh thử trước khi fast-forward A.
 
-## Nghiệm thu cập nhật
+## Hợp nhất và tương thích
 
-- **224 PASS / 0 FAIL / 2 BLOCKED**: 185 assertion cũ chạy lại, 23 E2E Edge/Playwright, 9 batch, 1 TaskScheduler, 1 log-sanitization và 5 kiểm tra bổ sung. API lặp trên hai runtime chỉ tính một lần.
-- Apache2.4.58/PHP8.1.25 TS `apache2handler` phục vụ Vue production và API thật qua loopback8080; DB/SMTP fixture riêng, không sửa cấu hình hoặc dữ liệu đang phát triển.
-- PHP8.6.1 x64 NTS chính thức, hash archive khớp; signed VC14.52 app-local, hệ thống giữ14.40. Toàn bộ158 API assertion/lint chạy trên8.6 HTTP và Apache8.1; unit/SSR27 ca đạt.
-- E2E: login/logout/role/session, reload/Back/Forward, No8 search/filter/paging/modal, No9 ba bước/submit lặp, registration/email activation, profile/avatar/header/password/session revoke, desktop/tablet/mobile/keyboard focus, console/network và hồi quy No2–No3 qua UI.
-- Scheduler Limited tạo/chạy trên đúng ID fixture, LastTaskResult0 rồi gỡ ngay. Batch có DB advisory lock, idempotence và bảo vệ lịch sử.
+- Main mới 7761dfd và A cũ4c59179 đều là ancestor; không rebase, force push hoặc đổi main/B/C. Backup local còn nguyên.
+- So main mới với baseline cũ chỉ bốn file categories khác; các file chung mới là bản khung. Đã đối chiếu từng file, giữ implementation A hoàn chỉnh, migration auth_version, cookie/CSRF/CORS/prepared statements và các route B/C.
+- Không merge nhánh B chưa review. B833e5c3 trùng ba model/view categories và controller chỉ thiếu dòng CSRF A đã có; giữ No2–No3 hiện có và guard đó.
+- B `dtai168` đã được xác minh qua tác giả commit; review chéo B review A. SMTP đã đạt; chưa gửi yêu cầu review khi chưa có sự đồng ý của người dùng.
 
-## Thay đổi cần review
+GitHub sau push x?c nh?n **mergeable=true / clean**, PR v?n **Draft**. Main v? nh?nh B kh?ng thay ??i.
 
-- Migration `users.auth_version`: chạy `php database/migrate-member-a.php` trước bản mới; không reset seed hoặc dữ liệu.
-- CSRF tự gửi qua services/api.js, backend kiểm tra quyền; categories.php chỉ bổ sung CSRF. CORS hỗ trợ cùng-origin Apache, vẫn chặn origin ngoài allowlist.
-- Đợt nghiệm thu bổ sung quản lý focus modal, sanitize exception logs/ignore arguments, bỏ curl_close deprecated và config override qua biến môi trường server để cô lập test.
-- Script/tests trong scripts/member-a và tests/acceptance; screenshots chỉ có dữ liệu giả, password đã che. Không trace/cookie/token/credential trong Git.
+## Validation sau merge
 
-## Điều kiện còn thiếu — giữ PR Draft
+**224 PASS / 0 FAIL / 1 BLOCKED**, đếm một lần mỗi ca: 158 API +27 unit/SSR +23 Edge E2E +9 batch +1 Scheduler +1 log +5 checks. API/lint chạy cả Apache8.1 và PHP8.6; Vue production build và migration idempotent đạt. E2E gồm No2–No3, CSRF/role/session, upload, keyboard, responsive và console/network. SMTP live PASS; BLOCK09 của B/C còn mở.
 
-**BLOCK06**: Gmail STARTTLS/certificate verification đạt, nhưng AUTH bị từ chối curl67. Chưa gửi/nhận thành công activation/reset tại inbox thật. Chủ tài khoản cần sửa App Password, sau đó xác nhận hai thư và luồng nghiệp vụ. Không đánh dấu Ready for review trước nghiệm thu email bắt buộc.
+## Điều kiện còn thiếu — giữ Draft
 
-**BLOCK09**: remote chưa có No10/No13/No18. Đây là phụ thuộc tích hợp toàn nhóm, được tách khỏi nghiệm thu chức năng A độc lập; không tự viết thay B/C.
+- **BLOCK06:** PASS — Gmail STARTTLS/AUTH đạt; activation/reset tới inbox, activation đã được bấm và mật khẩu mới đã đăng nhập.
+- **BLOCK09:** main/feat/b-categories chưa có No10 của B, No13/18 của C; không triển khai thay. Đây là phụ thuộc tích hợp toàn nhóm riêng.
 
-Phần A độc lập **PARTIAL do SMTP**; tích hợp toàn nhóm **PARTIAL**. Không tự merge. Reviewer theo quy ước: B review A khi đủ điều kiện và có GitHub handle chính thức.
+Phần A độc lập **PASS**; tích hợp toàn nhóm **PARTIAL** do BLOCK09. PR vẫn Draft; không tự approve/merge hoặc chuyển Ready. Credential, cookie/token, DB cá nhân, runtime/log/upload thật không commit.
 
-Chi tiết và lệnh chạy lại: docs/member-a/acceptance-report.md, test-report.md, windows-setup.md, implementation-report.md và handover.md. Evidence runtime/screenshot: docs/member-a/evidence/.
+Chi tiết từng conflict và quyết định: docs/member-a/git-integration-report.md. Báo cáo thực tế và evidence: docs/member-a/acceptance-report.md, test-report.md và evidence/acceptance-summary.json. Cách chạy/ghép API/CSRF/migration: windows-setup.md và handover.md.
