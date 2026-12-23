@@ -88,7 +88,7 @@ async function handleRegister() {
     step.value = 3;
   } catch (err) {
     applyApiError(err);
-    if (err?.status === 422) {
+    if (err?.status === 422 || err?.status === 409) {
       step.value = 1;
     }
   } finally {
