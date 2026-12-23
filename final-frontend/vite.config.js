@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        '/web/avatar': { target: apiTarget, changeOrigin: true },
       },
     },
   };

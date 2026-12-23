@@ -1,0 +1,12 @@
+<?php
+// Copy thành mail.local.php (không commit). Local: chạy Mailpit trước.
+return [
+    'host' => '127.0.0.1',
+    'port' => 1025,
+    'encryption' => 'none', // Local Mailpit only. SMTP thật: 'tls' (587) hoặc 'ssl' (465).
+    'username' => '',
+    'password' => '',
+    'from_email' => 'library@example.test',
+    'from_name' => 'Quản lý thư viện',
+    'activation_url' => 'http://localhost:5173/activate',
+];

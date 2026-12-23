@@ -1,0 +1,16 @@
+﻿{
+    "php_source":  "https://downloads.php.net/~windows/releases/archives/php-8.6.1-nts-Win32-vs18-x64.zip",
+    "php_sha256":  "48dc7691fd204713785e348f1556abf799524ef53694d5b237de388342dbe397",
+    "php_runtime":  "PHP 8.6.1 (cli) (built: Dec 15 2026 21:34:17) (NTS Visual C++ 2026 x64)",
+    "architecture":  "x64",
+    "thread_safety":  "NTS (CLI/built-in server), not Apache module",
+    "vc_source":  "https://aka.ms/vc14/vc_redist.x64.exe",
+    "vc_signature":  "Valid",
+    "vc_signer":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "app_local_vc":  "14.52.37025.0",
+    "system_vc":  "14.40.33816.0",
+    "apache_php":  "XAMPP PHP 8.1.25 TS apache2handler",
+    "playwright":  "1.66.1",
+    "browser":  "Installed Microsoft Edge, headless",
+    "bind":  "127.0.0.1 only"
+}

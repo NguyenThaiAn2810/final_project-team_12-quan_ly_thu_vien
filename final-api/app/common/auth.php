@@ -5,7 +5,7 @@ require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/db.php';
 
 /**
- * Khung xác thực & phân quyền dùng chung (A phụ trách chính — hoàn thiện ở Bước 03).
+ * Xác thực & phân quyền dùng chung.
  * Session tách riêng $_SESSION['admin'] và $_SESSION['user'] theo đặc tả đề No4.
  */
 
@@ -15,19 +15,57 @@ function auth_start_session(): void
         return;
     }
 
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
         'samesite' => 'Lax',
     ]);
-    session_start();
+    if (!session_start()) {
+        throw new ApiException(500, 'Không thể khởi tạo phiên đăng nhập. Vui lòng thử lại sau.');
+    }
+    if (isset($_SESSION['admin'], $_SESSION['user'])) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+}
+
+function auth_logout(): void
+{
+    auth_start_session();
+    $_SESSION = [];
+    $params = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires' => time() - 3600, 'path' => $params['path'],
+        'domain' => $params['domain'], 'secure' => $params['secure'],
+        'httponly' => true, 'samesite' => 'Lax',
+    ]);
+    session_destroy();
+}
+
+function auth_csrf_token(): string
+{
+    auth_start_session();
+    if (!isset($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf_token'];
+}
+
+function auth_require_csrf(): void
+{
+    $expected = auth_csrf_token();
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($provided) || !hash_equals($expected, $provided)) {
+        throw new ApiException(403, 'Phiên xác nhận không hợp lệ. Vui lòng thử lại.', ['csrf' => 'Invalid CSRF token']);
+    }
 }
 
 function auth_login_admin(array $admin): void
 {
     auth_start_session();
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) throw new ApiException(500, 'Không thể tạo phiên đăng nhập mới.');
     unset($_SESSION['user']);
     $_SESSION['admin'] = [
         'id' => (int) $admin['id'],
@@ -40,8 +78,9 @@ function auth_login_admin(array $admin): void
 function auth_login_user(array $user): void
 {
     auth_start_session();
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) throw new ApiException(500, 'Không thể tạo phiên đăng nhập mới.');
     unset($_SESSION['admin']);
+    $_SESSION['user_auth_version'] = (int)$user['auth_version'];
     $_SESSION['user'] = [
         'id' => (int) $user['id'],
         'email' => (string) $user['email'],
@@ -56,14 +95,12 @@ function auth_login_user(array $user): void
 
 function auth_logout_admin(): void
 {
-    auth_start_session();
-    unset($_SESSION['admin']);
+    auth_logout();
 }
 
 function auth_logout_user(): void
 {
-    auth_start_session();
-    unset($_SESSION['user']);
+    auth_logout();
 }
 
 /**
@@ -82,7 +119,7 @@ function auth_current_admin(): ?array
     $row = $stmt->fetch();
 
     if ($row === false || (int) $row['actived_flag'] !== 1) {
-        unset($_SESSION['admin']);
+        auth_logout();
         return null;
     }
 
@@ -103,13 +140,13 @@ function auth_current_user(): ?array
     }
 
     $stmt = db()->prepare(
-        'SELECT id, type, name, user_code, avatar, email, status FROM users WHERE id = :id LIMIT 1'
+        'SELECT id, type, name, user_code, avatar, email, status, auth_version FROM users WHERE id = :id LIMIT 1'
     );
     $stmt->execute(['id' => (int) $sessionUser['id']]);
     $row = $stmt->fetch();
 
-    if ($row === false || (int) $row['status'] !== 1) {
-        unset($_SESSION['user']);
+    if ($row === false || (int) $row['status'] !== 1 || ($_SESSION['user_auth_version'] ?? null) !== (int)$row['auth_version']) {
+        auth_logout();
         return null;
     }
 

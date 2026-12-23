@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+ini_set('zend.exception_ignore_args', '1');
 
 function db(): PDO
 {
@@ -19,7 +20,8 @@ function db(): PDO
         'password' => '',
     ];
 
-    $localConfigPath = __DIR__ . '/db.local.php';
+    // Test/Apache có thể dùng config riêng qua biến môi trường; HTTP input không chọn được config.
+    $localConfigPath = getenv('LIBRARY_DB_CONFIG') ?: __DIR__ . '/db.local.php';
     if (is_file($localConfigPath)) {
         $localConfig = require $localConfigPath;
         if (is_array($localConfig)) {

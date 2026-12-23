@@ -1,5 +1,7 @@
 # Quy ước dự án · No4 Quản lý thư viện (Mốc T2)
 
+> Bổ sung phần A sau T2: xem [handover](member-a/handover.md). Cơ sở dữ liệu đã có migration `users.auth_version`; client phải lấy `GET auth.php?action=csrf` và gửi `X-CSRF-Token` cho POST/DELETE của auth, readers, profile, categories. `services/api.js` tự xử lý cho Vue; không đổi đường dẫn/contract nghiệp vụ B/C.
+
 Tài liệu này chốt 3 chuẩn dùng chung cho cả 3 thành viên (**A**, **B**, **C**) đúng phạm vi mốc **T2** theo [assigne_list.md](../assigne_list.md). Các thành phần thuộc T4/T5 sẽ được bổ sung đúng vào mốc tương ứng (không làm thừa ở T2).
 
 ---
