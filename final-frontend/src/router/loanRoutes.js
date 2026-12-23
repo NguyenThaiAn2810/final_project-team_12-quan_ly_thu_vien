@@ -6,4 +6,6 @@ export const loanRoutes = [
     component: () => import('@/views/loans/LoanHistoryView.vue'),
     meta: { title: 'Lịch sử mượn', role: 'admin' },
   },
+  { path: '/admin/loans', name: 'admin-loans', component: () => import('@/views/loans/LoanLedgerView.vue'), meta: { title: 'Sổ cái mượn trả', role: 'admin' } },
+  { path: '/admin/loans/borrow', name: 'admin-loans-borrow', component: () => import('@/views/loans/LoanBorrowView.vue'), meta: { title: 'Lập phiếu mượn', role: 'admin' } },
 ];
