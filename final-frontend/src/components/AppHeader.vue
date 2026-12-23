@@ -1,15 +1,20 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import api from '@/services/api';
-import { authState, clearAuth } from '@/stores/auth';
+import { authState, logout } from '@/stores/auth';
 
 const router = useRouter();
 const menuOpen = ref(false);
 const accountMenuRef = ref(null);
+const loggingOut = ref(false);
+const logoutError = ref('');
+const avatarFailed = ref(false);
+const avatarUrl = computed(() => role.value === 'user' && account.value?.avatar
+  ? `/web/avatar/${encodeURIComponent(account.value.avatar)}` : null);
 
 const account = computed(() => authState.account);
 const role = computed(() => account.value?.role || null);
+watch(avatarUrl, () => { avatarFailed.value = false; });
 const homeRoute = computed(() => {
   if (role.value === 'admin') return '/admin';
   if (role.value === 'user') return '/user';
@@ -31,27 +36,34 @@ function handleOutsideClick(event) {
 }
 
 async function handleLogout() {
-  menuOpen.value = false;
+  if (loggingOut.value) return;
+  loggingOut.value = true;
+  logoutError.value = '';
   try {
-    await api.post(
-      '/app/controller/auth.php?action=logout',
-      {},
-      { skipUnauthorizedHandler: true, skipForbiddenHandler: true }
-    );
-  } catch {
-    // Bỏ qua nếu auth.php chưa ghép xong ở Bước 03
+    await logout();
+    menuOpen.value = false;
+    await router.replace('/login');
+  } catch (err) {
+    logoutError.value = err.message || 'Chưa thể đăng xuất. Vui lòng thử lại.';
   } finally {
-    clearAuth();
-    router.push('/login');
+    loggingOut.value = false;
+  }
+}
+function handleEscape(event) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false;
+    accountMenuRef.value?.querySelector('button')?.focus();
   }
 }
 
 onMounted(() => {
   document.addEventListener('click', handleOutsideClick);
+  document.addEventListener('keydown', handleEscape);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleOutsideClick);
+  document.removeEventListener('keydown', handleEscape);
 });
 </script>
 
@@ -73,19 +85,22 @@ onBeforeUnmount(() => {
           <RouterLink to="/admin">Trang chủ</RouterLink>
           <RouterLink to="/admin/categories">Thể loại</RouterLink>
           <RouterLink to="/admin/categories/new">Thêm thể loại</RouterLink>
+          <RouterLink to="/admin/users">Bạn đọc</RouterLink>
           <RouterLink to="/admin/history">Lịch sử mượn</RouterLink>
         </nav>
 
         <nav v-else-if="role === 'user'" class="main-nav" aria-label="Điều hướng bạn đọc">
           <RouterLink to="/user">Trang chủ</RouterLink>
+          <RouterLink to="/user/profile">Hồ sơ</RouterLink>
         </nav>
       </div>
 
       <div class="header-right">
         <div v-if="account" ref="accountMenuRef" class="acc" :class="{ open: menuOpen }">
-          <button type="button" class="acc-trigger" @click.stop="toggleMenu">
+          <button type="button" class="acc-trigger" :aria-expanded="menuOpen" aria-controls="account-dropdown" @click.stop="toggleMenu">
             <span class="av" aria-hidden="true">
-              <svg viewBox="0 0 32 32">
+              <img v-if="avatarUrl && !avatarFailed" :src="avatarUrl" alt="" @error="avatarFailed = true" />
+              <svg v-else viewBox="0 0 32 32">
                 <circle cx="16" cy="12" r="5" fill="#fff" />
                 <path d="M6 28c1.5-5.5 5.5-8 10-8s8.5 2.5 10 8z" fill="#fff" />
               </svg>
@@ -100,11 +115,13 @@ onBeforeUnmount(() => {
             </svg>
           </button>
 
-          <div class="dd">
+          <div id="account-dropdown" class="dd">
             <div v-if="account.logged_in_at" class="dd-t">
               Đăng nhập lúc: {{ account.logged_in_at }}
             </div>
-            <button type="button" class="dd-btn" @click="handleLogout">Logout</button>
+            <RouterLink v-if="role === 'user'" class="dd-btn" to="/user/profile" @click="menuOpen=false">Hồ sơ cá nhân</RouterLink>
+            <p v-if="logoutError" class="field-error" role="alert">{{ logoutError }}</p>
+            <button type="button" class="dd-btn" :disabled="loggingOut" @click="handleLogout">{{ loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất' }}</button>
           </div>
         </div>
 
@@ -229,18 +246,19 @@ onBeforeUnmount(() => {
 }
 
 .av {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   overflow: hidden;
   display: inline-flex;
   background: #94a3b8;
 }
 
-.av svg {
+.av svg, .av img {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover;
 }
 
 .acc-name {
@@ -297,4 +315,5 @@ onBeforeUnmount(() => {
 .dd-btn:hover {
   background: var(--danger-bg);
 }
+.dd-btn:disabled { color: var(--text-muted); cursor: not-allowed; }
 </style>

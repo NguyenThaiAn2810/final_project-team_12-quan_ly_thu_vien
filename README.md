@@ -3,6 +3,10 @@
 Dự án cuối kỳ theo đề **No4 – Quản lý thư viện**, gồm backend PHP (`final-api`), frontend Vue 3 (`final-frontend`) và cơ sở dữ liệu MySQL (`database/`). Phiên bản hiện tại tuân thủ đúng phạm vi **mốc checkpoint T2** (không làm thừa phần T4/T5).
 
 ## Tài liệu dự án
+- Nghiệm thu blocker bằng Edge/Playwright, Apache, PHP8.6 và Scheduler: [docs/member-a/acceptance-report.md](docs/member-a/acceptance-report.md)
+- Bàn giao toàn bộ phần A (No1/8/9/14/15/16): [docs/member-a/implementation-report.md](docs/member-a/implementation-report.md)
+- Chạy Windows và migration bắt buộc: [docs/member-a/windows-setup.md](docs/member-a/windows-setup.md)
+- Đăng ký bạn đọc, mật khẩu mạnh và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)
 - Bảng phân công & quy định mốc nộp: [assigne_list.md](assigne_list.md)
 - Đặc tả chức năng No4: [No4_quan_ly_thu_vien.md](No4_quan_ly_thu_vien.md)
 - Quy ước DB, API & Git (T2): [docs/CONVENTIONS.md](docs/CONVENTIONS.md)

@@ -1,0 +1,510 @@
+{
+  "coded_pass": 219,
+  "additional_checks_pass": 5,
+  "total_pass": 224,
+  "fail": 0,
+  "blocked": 1,
+  "counting": "158 API + 27 unit/SSR + 23 E2E + 9 batch + 1 Scheduler + 1 log; API repeated on two runtimes is counted once",
+  "api_matrices": [
+    {
+      "name": "apache81",
+      "runtime": "PHP 8.1.25 (cli) (built: Oct 25 2023 08:06:57) (ZTS Visual C++ 2019 x64)",
+      "api": [
+        {
+          "suite": "member-a-api",
+          "count": 65,
+          "status": "PASS"
+        },
+        {
+          "suite": "auth-api",
+          "count": 36,
+          "status": "PASS"
+        },
+        {
+          "suite": "registration-api",
+          "count": 57,
+          "status": "PASS"
+        }
+      ],
+      "lint": [
+        {
+          "file": "final-api\\batch\\delete_inactive_users.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\db.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\mail.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\reader.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\registration.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\announcement.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\categories.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\common.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\profile.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\readers.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\announcement.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\category.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\reader.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\registration.php",
+          "status": "PASS"
+        },
+        {
+          "file": "database\\migrate-member-a.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\auth-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\csrf.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\member-a-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\prepare-test-db.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\registration-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\batch.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\error-logging.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\fixture.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-connect.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-live.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-status.php",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "php86",
+      "runtime": "PHP 8.6.1 (cli) (built: Dec 15 2026 21:34:17) (NTS Visual C++ 2026 x64)",
+      "api": [
+        {
+          "suite": "member-a-api",
+          "count": 65,
+          "status": "PASS"
+        },
+        {
+          "suite": "auth-api",
+          "count": 36,
+          "status": "PASS"
+        },
+        {
+          "suite": "registration-api",
+          "count": 57,
+          "status": "PASS"
+        }
+      ],
+      "lint": [
+        {
+          "file": "final-api\\batch\\delete_inactive_users.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\db.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\mail.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\reader.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\common\\registration.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\announcement.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\categories.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\common.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\profile.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\controller\\readers.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\announcement.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\auth.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\category.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\reader.php",
+          "status": "PASS"
+        },
+        {
+          "file": "final-api\\app\\model\\registration.php",
+          "status": "PASS"
+        },
+        {
+          "file": "database\\migrate-member-a.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\auth-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\csrf.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\member-a-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\prepare-test-db.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\registration-api.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\batch.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\error-logging.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\fixture.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-connect.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-live.php",
+          "status": "PASS"
+        },
+        {
+          "file": "tests\\acceptance\\smtp-status.php",
+          "status": "PASS"
+        }
+      ]
+    }
+  ],
+  "e2e": {
+    "results": [
+      {
+        "id": "E2E01",
+        "title": "Guest direct protected URL",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E02",
+        "title": "Server validation on empty login and keyboard focus",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E03",
+        "title": "Wrong password retains login",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E04",
+        "title": "Loading and double-submit protection",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E05",
+        "title": "Refresh restores Admin session",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E06",
+        "title": "Account menu outside click and Escape",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E07",
+        "title": "Admin denied reader page",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E08",
+        "title": "No8 search and pagination",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E09",
+        "title": "No8 type/status/page size filters",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E10",
+        "title": "No9 validate, edit confirmation, create",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E11",
+        "title": "Lock modal cancel/confirm and unlock",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E12",
+        "title": "Delete modal cancel then delete",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E13",
+        "title": "No3 create category from Vue then No2 delete",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E14",
+        "title": "Logout and browser Back/Forward protected content",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E15",
+        "title": "Registration password rules, confirmation and avatar",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E16",
+        "title": "Activation email link and one-time activation",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E17",
+        "title": "Reader login, refresh and Admin URL denied",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E18",
+        "title": "Profile upload/name updates header and preserves immutable fields",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E19",
+        "title": "Password change and revoke second session",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E20",
+        "title": "Forgot request and Admin reset email modal",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E21",
+        "title": "Desktop/tablet/mobile layout no horizontal overflow",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E23",
+        "title": "Admin pages across desktop/tablet/mobile",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E22",
+        "title": "Browser console and network unexpected errors",
+        "status": "PASS"
+      }
+    ],
+    "browserErrors": [],
+    "badResponses": [],
+    "failureRequests": []
+  },
+  "batch": {
+    "BATCH03": "PASS",
+    "BATCH04": "PASS",
+    "BATCH05": "PASS",
+    "BATCH06": "PASS",
+    "BATCH07": "PASS",
+    "BATCH08": "PASS",
+    "BATCH09": "PASS",
+    "BATCH10": "PASS",
+    "BATCH11": "PASS"
+  },
+  "scheduler": {
+    "id": "SCHEDULER01",
+    "status": "PASS",
+    "fixture_only": true,
+    "repeat_interval": "1 hour",
+    "run_level": "Limited",
+    "removed": true,
+    "last_task_result": 0,
+    "last_state": "Ready"
+  },
+  "logging": {
+    "id": "LOG01",
+    "status": "PASS",
+    "version": "8.6.1"
+  },
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "encryption": "STARTTLS",
+    "tls_verify_result": 0,
+    "auth_curl_code": 0,
+    "current_status": "PASS",
+    "old_credential_reused_in_this_run": false,
+    "fresh_credential_confirmed": true,
+    "activation_inbox_delivery": "CONFIRMED_BY_USER",
+    "reset_inbox_delivery": "CONFIRMED_BY_USER",
+    "activation_db_status": 1,
+    "activation_token_cleared": true,
+    "reset_requested_cleared": true,
+    "auth_version_after_reset": 2,
+    "old_session_revoked_by_auth_version": true,
+    "credential_values_recorded": false
+  },
+  "dependencies": {
+    "No10": "B not implemented",
+    "No13": "C API not implemented",
+    "No18": "C not implemented"
+  },
+  "integration": {
+    "verified_at": "2026-12-21T16:16:03+07:00",
+    "old_a": "4c591797aa6f1a0759768f727e2ba8a49655e52c",
+    "old_main": "f3027899b9d1e4d79388c34b546751d32de62cd5",
+    "main": "7761dfd2202604094bcb8c72ed14af6477dba08b",
+    "merge_commit": "3b501c4f316b0869ca576a28e7b36ffb28113d7a",
+    "backup_branch": "backup/a-pre-main-20261221-160803",
+    "temporary_branch": "integration/a-main-20261221-160803",
+    "main_is_ancestor": true,
+    "old_a_is_ancestor": true,
+    "conflicts_resolved": 19,
+    "source_preserved_at_merge": true,
+    "b_branch_merged": false,
+    "b_commit_compared": "833e5c3104f74f168e202f6685841f7c267192fe",
+    "b_author_verified": "dtai168",
+    "b_difference": "Only A adds CSRF on non-GET categories; other three blobs identical",
+    "regression_rerun": true,
+    "unit_ssr_pass": 27,
+    "production_build": "PASS",
+    "migration_idempotent": "PASS (twice)",
+    "diff_check": "PASS",
+    "conflict_markers": false,
+    "scheduler_polling_fix": "Wait for new run and a final result; 0x41301/0x41303 are transient. Three consecutive reruns PASS; tasks removed.",
+    "scheduler_failed_attempts_before_fix": 2,
+    "pr_number": 1,
+    "pr_mergeable_before": false,
+    "pr_mergeable_after": true,
+    "pr_draft": true,
+    "review_requested": false,
+    "github_verification": {
+      "number": 1,
+      "state": "open",
+      "draft": true,
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "html_url": "https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/1",
+      "head": "00abcabf32add7a66fd83149432756d022af08aa",
+      "base": "7761dfd2202604094bcb8c72ed14af6477dba08b",
+      "requested_reviewers": [],
+      "verified_at": "2026-12-21T16:17:45+07:00",
+      "head_description": "Verified code/evidence commit; subsequent documentation-only commits preserve this tested tree"
+    }
+  }
+}

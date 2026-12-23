@@ -1,0 +1,13 @@
+<?php
+// Copy các giá trị phù hợp vào mail.local.php. Không commit file chứa credential.
+return [
+    'host' => 'smtp.gmail.com',
+    'port' => 587,
+    'encryption' => 'tls',
+    'username' => '', // Gmail gửi thư
+    'password' => '', // App Password nhập trực tiếp, không phải mật khẩu đăng nhập Gmail
+    'from_email' => '', // Cùng địa chỉ username
+    'from_name' => 'Quản lý thư viện',
+    'activation_url' => 'http://localhost:5173/activate',
+    'acceptance_recipient' => '', // Hộp thư thật bạn kiểm tra để xác nhận nhận email nghiệm thu
+];

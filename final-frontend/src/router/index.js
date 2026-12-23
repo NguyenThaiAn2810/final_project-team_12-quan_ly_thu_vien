@@ -4,6 +4,7 @@ import { catalogRoutes } from './catalogRoutes';
 import { loanRoutes } from './loanRoutes';
 import { setForbiddenHandler, setUnauthorizedHandler } from '@/services/api';
 import { clearAuth } from '@/stores/auth';
+import { authorizeRoute } from './guard';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,6 +22,8 @@ const router = createRouter({
     },
   ],
 });
+
+router.beforeEach(authorizeRoute);
 
 router.afterEach((to) => {
   document.title = to.meta?.title

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(100) NOT NULL COMMENT 'Dùng để đăng nhập và nhận email kích hoạt / cấp lại mật khẩu',
     `password` VARCHAR(255) NOT NULL COMMENT 'Mật khẩu băm bằng password_hash()',
     `status` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '0: Chưa kích hoạt; 1: Hoạt động; 2: Bị khóa',
+    `auth_version` INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Thu hồi phiên cũ khi đổi/reset mật khẩu hoặc khóa',
     `activation_token` VARCHAR(64) NULL DEFAULT NULL COMMENT 'bin2hex(random_bytes(32)); NULL sau khi kích hoạt',
     `token_expired` DATETIME NULL DEFAULT NULL COMMENT 'Hạn link kích hoạt = thời điểm đăng ký + 24 giờ',
     `last_login` DATETIME NULL DEFAULT NULL,

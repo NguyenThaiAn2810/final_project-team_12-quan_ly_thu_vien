@@ -1,42 +1,44 @@
 import { reactive, readonly } from 'vue';
 import api from '@/services/api';
-
-/**
- * Trạng thái đăng nhập dùng chung (A phụ trách chính — nối API auth.php ở Bước 03).
- */
-const state = reactive({
-  account: null, // { id, role: 'admin'|'user', login_id?, name?, email?, avatar?, logged_in_at? }
-  initialized: false,
-  loading: false,
-});
-
+const state = reactive({ account: null, initialized: false, loading: false, error: null });
+let pending = null;
+let revision = 0;
 export function setAccount(account) {
+  revision++;
   state.account = account || null;
   state.initialized = true;
+  state.error = null;
 }
-
-export function clearAuth() {
-  state.account = null;
-  state.initialized = true;
-}
-
-export async function fetchCurrentAccount() {
+export function clearAuth() { setAccount(null); }
+export function fetchCurrentAccount({ force = false } = {}) {
+  if (pending) return pending;
+  if (state.initialized && !force) return Promise.resolve(state.account);
   state.loading = true;
-  try {
-    const response = await api.get(
-      '/app/controller/auth.php',
-      { action: 'me' },
-      { skipUnauthorizedHandler: true }
-    );
-    state.account = response?.data || null;
-  } catch {
-    // Ở Bước 01 auth.php chưa triển khai hoặc chưa đăng nhập -> giữ trạng thái khách.
-    state.account = null;
-  } finally {
-    state.initialized = true;
-    state.loading = false;
-  }
-  return state.account;
+  const started = revision;
+  pending = (async () => {
+    try {
+      const response = await api.get('/app/controller/auth.php', { action: 'me' },
+        { skipUnauthorizedHandler: true, skipForbiddenHandler: true });
+      if (started === revision) setAccount(response.data);
+    } catch (err) {
+      if (started === revision) {
+        if (err.status === 401) clearAuth();
+        else { state.error = err; throw err; }
+      }
+    } finally { state.loading = false; pending = null; }
+    return state.account;
+  })();
+  return pending;
 }
-
+export async function login(values) {
+  const response = await api.post('/app/controller/auth.php?action=login', values,
+    { skipUnauthorizedHandler: true, skipForbiddenHandler: true });
+  setAccount(response.data);
+  return response.data;
+}
+export async function logout() {
+  await api.post('/app/controller/auth.php?action=logout', {},
+    { skipUnauthorizedHandler: true, skipForbiddenHandler: true });
+  clearAuth();
+}
 export const authState = readonly(state);
