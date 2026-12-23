@@ -1,21 +1,28 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { authState, login } from '@/stores/auth';
 const router = useRouter();
 const route = useRoute();
-const form = reactive({ login: '', password: '' });
+const form = reactive({ account_type: 'auto', login: '', password: '' });
 const errors = ref({});
 const message = ref('');
 const submitting = ref(false);
 const visible = ref(false);
+const identifierLabel = computed(() => form.account_type === 'admin' ? 'Mã đăng nhập thủ thư' : form.account_type === 'user' ? 'Email bạn đọc' : 'Email hoặc mã đăng nhập');
+const identifierPlaceholder = computed(() => form.account_type === 'admin' ? 'Ví dụ: admin001' : form.account_type === 'user' ? 'Ví dụ: gv.lan@library.edu.vn' : 'Email hoặc mã đăng nhập');
+const identifierType = computed(() => form.account_type === 'user' ? 'email' : 'text');
 async function submit() {
   if (submitting.value) return;
   submitting.value = true;
   errors.value = {};
   message.value = '';
   try {
-    const account = await login({ ...form });
+    const payload = { password: form.password, account_type: form.account_type };
+    if (form.account_type === 'admin') payload.login_id = form.login.trim();
+    else if (form.account_type === 'user') payload.email = form.login.trim();
+    else payload.login = form.login.trim();
+    const account = await login(payload);
     form.password = '';
     await router.replace(account.role === 'admin' ? '/admin' : '/user');
   } catch (err) {
@@ -43,9 +50,19 @@ async function submit() {
       <form novalidate :aria-busy="submitting" @submit.prevent="submit">
         <p v-if="message" class="alert alert-error" role="alert">{{ message }}</p>
         <div class="field-group">
-          <label for="login" class="field-label">Người dùng <span class="req">*</span></label>
+          <label for="account-type" class="field-label">Loại tài khoản <span class="req">*</span></label>
+          <select id="account-type" v-model="form.account_type" class="input" :disabled="submitting">
+            <option value="auto">Tự nhận diện</option>
+            <option value="admin">Thủ thư (admin)</option>
+            <option value="user">Bạn đọc (user)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="login" class="field-label">{{ identifierLabel }} <span class="req">*</span></label>
           <span v-if="errors.login" id="login-error" class="field-error">{{ errors.login }}</span>
-          <input id="login" v-model="form.login" class="input" :class="{ 'has-error': errors.login }" autocomplete="username" placeholder="Email hoặc tên đăng nhập" :aria-invalid="!!errors.login" :aria-describedby="errors.login ? 'login-error' : undefined" :disabled="submitting" />
+          <span v-if="errors.login_id" id="login-id-error" class="field-error">{{ errors.login_id }}</span>
+          <span v-if="errors.email" id="email-error" class="field-error">{{ errors.email }}</span>
+          <input id="login" v-model="form.login" class="input" :class="{ 'has-error': errors.login || errors.login_id || errors.email }" :type="identifierType" autocomplete="username" :placeholder="identifierPlaceholder" :aria-invalid="!!(errors.login || errors.login_id || errors.email)" :aria-describedby="errors.login_id ? 'login-id-error' : errors.email ? 'email-error' : errors.login ? 'login-error' : undefined" :disabled="submitting" />
         </div>
         <div class="field-group">
           <label for="password" class="field-label">Mật khẩu <span class="req">*</span></label>
