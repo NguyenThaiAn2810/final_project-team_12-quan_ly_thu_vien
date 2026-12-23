@@ -141,6 +141,20 @@ class CategoryModel
         ];
     }
 
+    public function update(int $id, array $data): ?array
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE categories SET code = :code, name = :name, sort_order = :sort_order WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'code' => $data['code'],
+            'name' => $data['name'],
+            'sort_order' => $data['sort_order'],
+        ]);
+        return $this->find($id);
+    }
+
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare('DELETE FROM categories WHERE id = :id');

@@ -272,6 +272,7 @@ onBeforeUnmount(() => {
                 </span>
               </td>
               <td class="text-right">
+                <RouterLink class="btn btn-sm" :to="`/admin/categories/${item.id}/edit`">Sửa</RouterLink>
                 <button
                   type="button"
                   class="btn btn-danger-outline btn-sm"
