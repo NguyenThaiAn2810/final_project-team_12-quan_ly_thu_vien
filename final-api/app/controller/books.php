@@ -4,130 +4,359 @@ declare(strict_types=1);
 require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../common/auth.php';
+require_once __DIR__ . '/../common/upload.php';
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../model/book.php';
 
 function read_book_body(): array
 {
     $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
-    if ($type === 'application/json') return read_json_body();
-    if ($type === 'multipart/form-data') return $_POST;
+    if ($type === 'application/json') {
+        return read_json_body();
+    }
+    if ($type === 'multipart/form-data') {
+        return $_POST;
+    }
     throw new ApiException(415, 'Vui lòng gửi JSON hoặc multipart/form-data.');
 }
 
-function validate_book_input(array $input, BookModel $model, ?int $id = null): array
+function delete_book_cover(?string $name): void
 {
+    delete_uploaded_image('cover', $name);
+}
+
+/**
+ * Kiểm tra đầy đủ 10 trường sách theo đúng đặc tả No6 (Thêm sách) và No7 (Sửa sách).
+ * $borrowedCount được truyền vào khi sửa (No7) để chặn giảm số lượng nhỏ hơn số đang mượn.
+ */
+function validate_book_input(
+    array $input,
+    BookModel $model,
+    ?int $excludeId = null,
+    ?int $borrowedCount = null,
+    ?array $coverFile = null
+): array {
     $errors = [];
-    $categoryId = $input['category_id'] ?? '';
-    if ((!is_int($categoryId) && !is_string($categoryId)) || (string) $categoryId === '' || filter_var($categoryId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-        $errors['category_id'] = 'Hãy chọn thể loại.';
-    } elseif (!$model->categoryExists((int) $categoryId)) {
-        $errors['category_id'] = 'Thể loại không tồn tại.';
+    $duplicateErrors = [];
+
+    // 1. Thể loại: bắt buộc, tồn tại trong bảng categories
+    $rawCategoryId = $input['category_id'] ?? '';
+    $categoryId = null;
+    if (is_int($rawCategoryId)) {
+        $categoryId = $rawCategoryId;
+    } elseif (is_string($rawCategoryId)) {
+        $trimmedCat = trim($rawCategoryId);
+        if ($trimmedCat === '') {
+            $errors['category_id'] = 'Hãy chọn thể loại.';
+        } elseif (filter_var($trimmedCat, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            $errors['category_id'] = 'Thể loại không hợp lệ.';
+        } else {
+            $categoryId = (int) $trimmedCat;
+        }
+    } else {
+        $errors['category_id'] = 'Thể loại không hợp lệ.';
     }
-    $isbn = $input['isbn'] ?? '';
-    if (!is_string($isbn)) $errors['isbn'] = 'ISBN phải là chuỗi số.';
-    else {
-        $isbn = trim($isbn);
-        if ($isbn !== '' && !preg_match('/^\d{10}(\d{3})?$/D', $isbn)) $errors['isbn'] = 'ISBN phải gồm 10 hoặc 13 chữ số.';
+
+    if (!isset($errors['category_id'])) {
+        if ($categoryId === null || $categoryId < 1 || !$model->categoryExists($categoryId)) {
+            $errors['category_id'] = 'Thể loại không hợp lệ.';
+        }
     }
-    foreach (['name' => 250, 'author' => 250] as $field => $max) {
-        $value = $input[$field] ?? '';
-        if (!is_string($value) || trim($value) === '') $errors[$field] = 'Hãy nhập ' . ($field === 'name' ? 'tên sách' : 'tác giả') . '.';
-        elseif (mb_strlen(trim($value), 'UTF-8') > $max) $errors[$field] = 'Không nhập quá ' . $max . ' ký tự.';
-        $input[$field] = is_string($value) ? trim($value) : '';
+
+    // 2. ISBN: không bắt buộc; cho phép nhập dấu gạch ngang (-), bỏ dấu (-) rồi kiểm tra 10 hoặc 13 chữ số, không trùng
+    $rawIsbn = $input['isbn'] ?? '';
+    $cleanIsbn = null;
+    if ($rawIsbn !== null && $rawIsbn !== '') {
+        if (!is_string($rawIsbn)) {
+            $errors['isbn'] = 'ISBN phải gồm 10 hoặc 13 chữ số.';
+        } else {
+            $trimmedIsbn = trim($rawIsbn);
+            if ($trimmedIsbn !== '') {
+                $strippedIsbn = str_replace('-', '', $trimmedIsbn);
+                if (!preg_match('/^\d{10}(\d{3})?$/D', $strippedIsbn)) {
+                    $errors['isbn'] = 'ISBN phải gồm 10 hoặc 13 chữ số.';
+                } elseif ($model->existsByIsbn($strippedIsbn, $excludeId)) {
+                    $duplicateErrors['isbn'] = 'ISBN đã tồn tại.';
+                } else {
+                    $cleanIsbn = $strippedIsbn;
+                }
+            }
+        }
     }
-    foreach (['publisher' => 100, 'shelf' => 20] as $field => $max) {
-        $value = $input[$field] ?? '';
-        if (!is_string($value)) $errors[$field] = 'Giá trị không hợp lệ.';
-        elseif (mb_strlen(trim($value), 'UTF-8') > $max) $errors[$field] = 'Không nhập quá ' . $max . ' ký tự.';
-        $input[$field] = is_string($value) ? trim($value) : '';
+
+    // 3. Tên sách: bắt buộc, tối đa 250 ký tự
+    $rawName = $input['name'] ?? '';
+    $name = is_string($rawName) ? trim($rawName) : '';
+    if (!is_string($rawName) || $name === '') {
+        $errors['name'] = 'Hãy nhập tên sách.';
+    } elseif (mb_strlen($name, 'UTF-8') > 250) {
+        $errors['name'] = 'Không nhập quá 250 ký tự.';
     }
-    $year = $input['publish_year'] ?? '';
-    if ($year !== '' && ((!is_int($year) && !is_string($year)) || !preg_match('/^\d{4}$/D', (string) $year) || (int) $year < 1000 || (int) $year > (int) date('Y') + 1)) {
-        $errors['publish_year'] = 'Năm xuất bản không hợp lệ.';
+
+    // 4. Tác giả: bắt buộc, tối đa 250 ký tự
+    $rawAuthor = $input['author'] ?? '';
+    $author = is_string($rawAuthor) ? trim($rawAuthor) : '';
+    if (!is_string($rawAuthor) || $author === '') {
+        $errors['author'] = 'Hãy nhập tác giả.';
+    } elseif (mb_strlen($author, 'UTF-8') > 250) {
+        $errors['author'] = 'Không nhập quá 250 ký tự.';
     }
-    $quantity = $input['quantity'] ?? '';
-    if ((!is_int($quantity) && !is_string($quantity)) || !preg_match('/^\d+$/D', (string) $quantity)) $errors['quantity'] = 'Số lượng phải là số nguyên không âm.';
-    $description = $input['description'] ?? '';
-    if (!is_string($description) || mb_strlen($description, 'UTF-8') > 5000) $errors['description'] = 'Mô tả không quá 5000 ký tự.';
-    if ($errors !== []) throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu sách.', $errors);
+
+    // 5. Nhà xuất bản: không bắt buộc, tối đa 100 ký tự
+    $rawPublisher = $input['publisher'] ?? '';
+    $publisher = null;
+    if ($rawPublisher !== null && $rawPublisher !== '') {
+        if (!is_string($rawPublisher)) {
+            $errors['publisher'] = 'Không nhập quá 100 ký tự.';
+        } else {
+            $trimmedPub = trim($rawPublisher);
+            if ($trimmedPub !== '') {
+                if (mb_strlen($trimmedPub, 'UTF-8') > 100) {
+                    $errors['publisher'] = 'Không nhập quá 100 ký tự.';
+                } else {
+                    $publisher = $trimmedPub;
+                }
+            }
+        }
+    }
+
+    // 6. Năm xuất bản: không bắt buộc, số nguyên từ 1900 đến năm hiện tại
+    $rawYear = $input['publish_year'] ?? '';
+    $publishYear = null;
+    $currentYear = (int) date('Y');
+    if ($rawYear !== null && $rawYear !== '') {
+        if (is_int($rawYear)) {
+            $publishYear = $rawYear;
+        } elseif (is_string($rawYear)) {
+            $trimmedYear = trim($rawYear);
+            if ($trimmedYear !== '') {
+                if (!preg_match('/^\d{4}$/D', $trimmedYear)) {
+                    $errors['publish_year'] = 'Năm xuất bản không hợp lệ.';
+                } else {
+                    $publishYear = (int) $trimmedYear;
+                }
+            }
+        } else {
+            $errors['publish_year'] = 'Năm xuất bản không hợp lệ.';
+        }
+
+        if (!isset($errors['publish_year']) && $publishYear !== null && ($publishYear < 1900 || $publishYear > $currentYear)) {
+            $errors['publish_year'] = 'Năm xuất bản không hợp lệ.';
+        }
+    }
+
+    // 7. Vị trí kệ: không bắt buộc, tối đa 20 ký tự
+    $rawShelf = $input['shelf'] ?? '';
+    $shelf = null;
+    if ($rawShelf !== null && $rawShelf !== '') {
+        if (!is_string($rawShelf)) {
+            $errors['shelf'] = 'Không nhập quá 20 ký tự.';
+        } else {
+            $trimmedShelf = trim($rawShelf);
+            if ($trimmedShelf !== '') {
+                if (mb_strlen($trimmedShelf, 'UTF-8') > 20) {
+                    $errors['shelf'] = 'Không nhập quá 20 ký tự.';
+                } else {
+                    $shelf = $trimmedShelf;
+                }
+            }
+        }
+    }
+
+    // 8. Số lượng: bắt buộc, số nguyên 1–999; khi sửa phải >= số cuốn đang được mượn
+    $rawQuantity = $input['quantity'] ?? '';
+    $quantity = null;
+    if (is_int($rawQuantity)) {
+        $quantity = $rawQuantity;
+    } elseif (is_string($rawQuantity)) {
+        $trimmedQty = trim($rawQuantity);
+        if ($trimmedQty === '') {
+            $errors['quantity'] = 'Hãy nhập số lượng.';
+        } elseif (!preg_match('/^\d+$/D', $trimmedQty)) {
+            $errors['quantity'] = 'Số lượng phải là số nguyên từ 1 đến 999.';
+        } else {
+            $quantity = (int) $trimmedQty;
+        }
+    } else {
+        $errors['quantity'] = 'Số lượng phải là số nguyên từ 1 đến 999.';
+    }
+
+    if (!isset($errors['quantity'])) {
+        if ($quantity === null || $quantity < 1 || $quantity > 999) {
+            $errors['quantity'] = 'Số lượng phải là số nguyên từ 1 đến 999.';
+        } elseif ($borrowedCount !== null && $quantity < $borrowedCount) {
+            $errors['quantity'] = sprintf(
+                'Đang có %d cuốn được mượn, số lượng không được nhỏ hơn %d.',
+                $borrowedCount,
+                $borrowedCount
+            );
+        }
+    }
+
+    // 9. Ảnh bìa: không bắt buộc; jpg, jpeg, png; tối đa 2MB (dùng chung upload.php)
+    if ($coverFile !== null) {
+        try {
+            validate_uploaded_image($coverFile, 'cover', 'cover', false);
+        } catch (ApiException $coverEx) {
+            $errors['cover'] = $coverEx->errors['cover'] ?? $coverEx->getMessage();
+        }
+    }
+
+    // 10. Mô tả: không bắt buộc, tối đa 2000 ký tự
+    $rawDescription = $input['description'] ?? '';
+    $description = null;
+    if ($rawDescription !== null && $rawDescription !== '') {
+        if (!is_string($rawDescription)) {
+            $errors['description'] = 'Không nhập quá 2000 ký tự.';
+        } else {
+            $trimmedDesc = trim($rawDescription);
+            if ($trimmedDesc !== '') {
+                if (mb_strlen($trimmedDesc, 'UTF-8') > 2000) {
+                    $errors['description'] = 'Không nhập quá 2000 ký tự.';
+                } else {
+                    $description = $trimmedDesc;
+                }
+            }
+        }
+    }
+
+    if ($errors !== []) {
+        throw new ApiException(422, 'Vui lòng kiểm tra lại thông tin đã nhập.', array_merge($duplicateErrors, $errors));
+    }
+    if ($duplicateErrors !== []) {
+        throw new ApiException(409, 'ISBN đã tồn tại.', $duplicateErrors);
+    }
 
     return [
-        'category_id' => (int) $categoryId, 'isbn' => $isbn === '' ? null : $isbn,
-        'name' => $input['name'], 'author' => $input['author'],
-        'publisher' => $input['publisher'] === '' ? null : $input['publisher'],
-        'publish_year' => $year === '' ? null : (int) $year,
-        'shelf' => $input['shelf'] === '' ? null : $input['shelf'],
-        'quantity' => (int) $quantity, 'cover' => null,
-        'description' => is_string($description) && $description !== '' ? $description : null,
+        'category_id' => (int) $categoryId,
+        'isbn' => $cleanIsbn,
+        'name' => $name,
+        'author' => $author,
+        'publisher' => $publisher,
+        'publish_year' => $publishYear,
+        'shelf' => $shelf,
+        'quantity' => (int) $quantity,
+        'cover' => null,
+        'description' => $description,
     ];
 }
 
-function book_cover_directory(): string { return dirname(__DIR__, 2) . '/web/cover'; }
-
-function delete_book_cover(?string $name): void
+function handle_book_save(BookModel $model, ?int $id, array $body, ?array $coverFile): void
 {
-    if ($name === null || basename($name) !== $name || !preg_match('/^[a-zA-Z0-9_-]+\.(jpe?g|png|gif)$/D', $name)) return;
-    $path = book_cover_directory() . '/' . $name;
-    if (is_file($path)) @unlink($path);
-}
+    $existing = null;
+    $borrowedCount = null;
+    if ($id !== null) {
+        $existing = $model->find($id);
+        if ($existing === null) {
+            throw new ApiException(404, 'Không tìm thấy sách.');
+        }
+        $borrowedCount = (int) $existing['borrowed_count'];
+    }
 
-function store_book_cover(): ?string
-{
-    $file = $_FILES['cover'] ?? null;
-    if ($file === null || ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) return null;
-    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
-        throw new ApiException(422, 'Ảnh bìa không hợp lệ.', ['cover' => 'Không thể đọc tệp ảnh.']);
+    $data = validate_book_input($body, $model, $id, $borrowedCount, $coverFile);
+    $newCover = store_uploaded_image($coverFile, 'cover', 'cover', false);
+
+    try {
+        if ($newCover !== null) {
+            $data['cover'] = $newCover;
+        } elseif ($existing !== null) {
+            $data['cover'] = $existing['cover'] ?? null;
+        }
+
+        try {
+            $saved = $id === null ? $model->create($data) : $model->update($id, $data);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                throw new ApiException(409, 'ISBN đã tồn tại.', ['isbn' => 'ISBN đã tồn tại.']);
+            }
+            throw $exception;
+        }
+
+        if ($saved === null) {
+            throw new ApiException(404, 'Không tìm thấy sách.');
+        }
+
+        if ($newCover !== null && $existing !== null && !empty($existing['cover']) && $existing['cover'] !== $newCover) {
+            delete_uploaded_image('cover', (string) $existing['cover']);
+        }
+
+        $message = $id === null
+            ? 'Bạn đã đăng ký thành công sách.'
+            : 'Bạn đã cập nhật thành công sách.';
+        json_response(true, $message, $saved, $id === null ? 201 : 200);
+    } catch (Throwable $error) {
+        if ($newCover !== null) {
+            delete_uploaded_image('cover', $newCover);
+        }
+        throw $error;
     }
-    if (($file['size'] ?? 0) > 5 * 1024 * 1024) throw new ApiException(422, 'Ảnh bìa không hợp lệ.', ['cover' => 'Ảnh không vượt quá 5MB.']);
-    $allowed = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif'];
-    $extension = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    if (!isset($allowed[$extension]) || $allowed[$extension] !== $mime || @getimagesize($file['tmp_name']) === false) {
-        throw new ApiException(422, 'Ảnh bìa không hợp lệ.', ['cover' => 'Chỉ hỗ trợ JPG, PNG hoặc GIF.']);
-    }
-    $dir = book_cover_directory();
-    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) throw new RuntimeException('Không tạo được thư mục ảnh bìa.');
-    $name = bin2hex(random_bytes(16)) . '.' . $extension;
-    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) throw new RuntimeException('Không lưu được ảnh bìa.');
-    return $name;
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
     require_admin();
-    if ($method !== 'GET') auth_require_csrf();
+    if ($method !== 'GET') {
+        auth_require_csrf();
+    }
+
     $id = isset($_GET['id']) ? positive_integer($_GET['id'], 'id') : null;
+    $action = isset($_GET['action']) && is_string($_GET['action']) ? trim($_GET['action']) : '';
     $model = new BookModel(db());
+
     if ($method === 'GET') {
         if ($id !== null) {
-            $book = $model->find($id); if ($book === null) throw new ApiException(404, 'Không tìm thấy sách.');
+            $book = $model->find($id);
+            if ($book === null) {
+                throw new ApiException(404, 'Không tìm thấy sách.');
+            }
             json_response(true, 'Tải sách thành công.', $book);
         }
         json_response(true, 'Tải danh sách sách thành công.', $model->search($_GET));
     }
+
     if ($method === 'DELETE') {
-        if ($id === null) throw new ApiException(422, 'Thiếu ID sách.', ['id' => 'Vui lòng truyền id.']);
-        $model->delete($id); json_response(true, 'Đã xóa sách thành công.');
-    }
-    if ($method === 'PUT' && $id === null) throw new ApiException(422, 'Thiếu ID sách.', ['id' => 'Vui lòng truyền id.']);
-    $data = validate_book_input(read_book_body(), $model, $id);
-    $newCover = store_book_cover();
-    try {
-        if ($newCover !== null) $data['cover'] = $newCover;
-        elseif ($id !== null) { $old = $model->find($id); $data['cover'] = $old['cover'] ?? null; }
-        try {
-            $book = $id === null ? $model->create($data) : $model->update($id, $data);
-        } catch (PDOException $exception) {
-            if ($exception->getCode() === '23000') throw new ApiException(409, 'ISBN đã tồn tại.', ['isbn' => 'ISBN phải là duy nhất.']);
-            throw $exception;
+        if ($id === null) {
+            throw new ApiException(422, 'Thiếu ID sách.', ['id' => 'Vui lòng truyền id.']);
         }
-        if ($book === null) throw new ApiException(404, 'Không tìm thấy sách.');
-        if ($newCover !== null && $id !== null && isset($old['cover']) && $old['cover'] !== $newCover) delete_book_cover($old['cover']);
-        json_response(true, $id === null ? 'Đã thêm sách thành công.' : 'Đã cập nhật sách thành công.', $book, $id === null ? 201 : 200);
-    } catch (Throwable $error) {
-        if ($newCover !== null) delete_book_cover($newCover);
-        throw $error;
+        $model->delete($id);
+        json_response(true, 'Đã xóa sách thành công.');
     }
+
+    if ($method === 'PUT') {
+        if ($id === null) {
+            throw new ApiException(422, 'Thiếu ID sách.', ['id' => 'Vui lòng truyền id.']);
+        }
+        handle_book_save($model, $id, read_book_body(), $_FILES['cover'] ?? null);
+    }
+
+    // POST: hỗ trợ tạo mới (No6), validate Bước 1 (No6/No7), và cập nhật kèm multipart FormData (No7)
+    if ($id !== null && !in_array($action, ['validate', 'update'], true)) {
+        throw new ApiException(400, 'Tạo mới sách không nhận tham số id trên URL.');
+    }
+    if ($action === 'update' && $id === null) {
+        throw new ApiException(422, 'Thiếu ID sách cần sửa.', ['id' => 'Vui lòng truyền id.']);
+    }
+
+    $body = read_book_body();
+    $coverFile = $_FILES['cover'] ?? null;
+
+    if ($action === 'validate') {
+        $borrowedCount = null;
+        if ($id !== null) {
+            $existing = $model->find($id);
+            if ($existing === null) {
+                throw new ApiException(404, 'Không tìm thấy sách.');
+            }
+            $borrowedCount = (int) $existing['borrowed_count'];
+        }
+        $validated = validate_book_input($body, $model, $id, $borrowedCount, $coverFile);
+        json_response(true, 'Dữ liệu hợp lệ.', $validated);
+    }
+
+    if ($action === 'update') {
+        handle_book_save($model, $id, $body, $coverFile);
+    }
+
+    handle_book_save($model, null, $body, $coverFile);
 }

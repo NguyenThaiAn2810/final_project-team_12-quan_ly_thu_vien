@@ -65,6 +65,21 @@ class CategoryModel
         ];
     }
 
+    public function listOptions(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT id, code, name, sort_order FROM categories ORDER BY sort_order ASC, id ASC'
+        );
+        return array_map(static function (array $row): array {
+            return [
+                'id' => (int) $row['id'],
+                'code' => (string) $row['code'],
+                'name' => (string) $row['name'],
+                'sort_order' => (int) $row['sort_order'],
+            ];
+        }, $stmt->fetchAll());
+    }
+
     public function find(int $id): ?array
     {
         $sql = 'SELECT c.id, c.code, c.name, c.sort_order, c.created, c.updated, '
