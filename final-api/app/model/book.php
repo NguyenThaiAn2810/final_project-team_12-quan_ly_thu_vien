@@ -151,6 +151,21 @@ final class BookModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function existsByIsbn(string $isbn, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT 1 FROM books WHERE isbn = :isbn';
+        $params = ['isbn' => $isbn];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+            $params['exclude_id'] = $excludeId;
+        }
+        $sql .= ' LIMIT 1';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function create(array $data): array
     {
         $stmt = $this->db->prepare(
@@ -208,7 +223,9 @@ final class BookModel
             throw $exception;
         }
 
-        if (function_exists('delete_book_cover')) {
+        if (function_exists('delete_uploaded_image')) {
+            delete_uploaded_image('cover', $current['cover'] ?? null);
+        } elseif (function_exists('delete_book_cover')) {
             delete_book_cover($current['cover'] ?? null);
         }
     }
