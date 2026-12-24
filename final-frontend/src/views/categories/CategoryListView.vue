@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
               <th>Tên thể loại</th>
               <th style="width: 110px" class="text-center">Thứ tự</th>
               <th style="width: 140px" class="text-center">Số đầu sách</th>
-              <th style="width: 120px" class="text-right">Thao tác</th>
+              <th style="width: 160px" class="text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -272,15 +272,17 @@ onBeforeUnmount(() => {
                 </span>
               </td>
               <td class="text-right">
-                <RouterLink class="btn btn-sm" :to="`/admin/categories/${item.id}/edit`">Sửa</RouterLink>
-                <button
-                  type="button"
-                  class="btn btn-danger-outline btn-sm"
-                  :disabled="deleting"
-                  @click="openDeleteModal(item)"
-                >
-                  Xóa
-                </button>
+                <div class="action-group">
+                  <RouterLink class="btn btn-sm" :to="`/admin/categories/${item.id}/edit`">Sửa</RouterLink>
+                  <button
+                    type="button"
+                    class="btn btn-danger-outline btn-sm"
+                    :disabled="deleting"
+                    @click="openDeleteModal(item)"
+                  >
+                    Xóa
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -441,5 +443,13 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 32px 16px;
   color: var(--text-muted);
+}
+
+.action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
 }
 </style>
