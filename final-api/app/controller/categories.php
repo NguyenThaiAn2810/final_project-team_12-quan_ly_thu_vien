@@ -225,6 +225,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     switch ($method) {
         case 'GET':
+            if ($action === 'options') {
+                json_response(true, 'Tải danh sách thể loại thành công.', ['items' => $categoryModel->listOptions()]);
+            }
             if ($id !== null) {
                 $controller->show($id);
                 break;
