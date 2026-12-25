@@ -1,5 +1,9 @@
 <script setup>
+import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import api from '@/services/api';
+const dashboard=ref(null), error=ref('');
+onMounted(async()=>{try{dashboard.value=(await api.get('/app/controller/dashboard.php')).data;}catch(e){error.value=e.message;}});
 </script>
 
 <template>
@@ -14,6 +18,7 @@ import { RouterLink } from 'vue-router';
     </div>
 
     <div class="home-links">
+      <div v-if="dashboard" class="home-tile"><strong>Tổng quan hôm nay</strong><span>{{ dashboard.books }} đầu sách · {{ dashboard.copies }} cuốn</span><span>Đang mượn: {{ dashboard.open }} · Quá hạn: {{ dashboard.overdue }} · Sắp đến hạn: {{ dashboard.due }}</span></div>
       <RouterLink class="home-tile" to="/admin/categories">
         <strong>Thể loại · Tìm kiếm</strong>
         <span>Xem danh sách, tìm kiếm và xóa thể loại</span>

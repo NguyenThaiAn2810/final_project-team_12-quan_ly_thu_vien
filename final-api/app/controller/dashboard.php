@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../common/api.php';require_once __DIR__.'/../common/db.php';require_once __DIR__.'/../common/auth.php';
+api_init();require_method(['GET']);require_admin();$db=db();$books=(int)$db->query('SELECT COUNT(*) FROM books')->fetchColumn();$copies=(int)$db->query('SELECT COALESCE(SUM(quantity),0) FROM books')->fetchColumn();$open=(int)$db->query('SELECT COUNT(*) FROM book_transactions WHERE return_actual_date IS NULL')->fetchColumn();$overdue=(int)$db->query('SELECT COUNT(*) FROM book_transactions WHERE return_actual_date IS NULL AND return_plan_date<CURDATE()')->fetchColumn();$due=(int)$db->query('SELECT COUNT(*) FROM book_transactions WHERE return_actual_date IS NULL AND return_plan_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(),INTERVAL 3 DAY)')->fetchColumn();json_response(true,'Tải tổng quan hôm nay thành công.',compact('books','copies','open','overdue','due'));
