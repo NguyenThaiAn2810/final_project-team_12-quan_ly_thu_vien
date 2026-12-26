@@ -20,8 +20,8 @@ try {
   const registration = await render('/register', 'RegisterView');
   for (const field of ['register-name', 'register-email', 'register-password', 'register-confirmation', 'register-avatar']) assert.match(registration, new RegExp('id="' + field + '"'));
   console.log('UI-SSR02 registration fields rendered: PASS');
-  for (const rule of ['Từ 8 đến 32 ký tự', 'Có chữ hoa', 'Có chữ thường', 'Có số', 'Có ký tự đặc biệt']) assert.ok(registration.includes(rule));
-  assert.equal((registration.match(/Chưa đạt:/g) || []).length, 5);
+  for (const rule of ['Từ 8 đến 32 ký tự', 'Có chữ cái', 'Có số']) assert.ok(registration.includes(rule));
+  assert.equal((registration.match(/Chưa đạt:/g) || []).length, 3);
   assert.match(registration, /autocomplete="new-password"/);
   assert.match(registration, /type="password"/);
   assert.match(registration, /href="\/login"/);

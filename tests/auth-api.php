@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/final-api/app/common/db.php';
 require_once __DIR__.'/csrf.php';
 $pdo = db();
 if (!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/', $pdo->query('SELECT DATABASE()')->fetchColumn())
-    || (int)$pdo->query('SELECT @@port')->fetchColumn() !== 3307) throw new RuntimeException('Chỉ chạy trên DB test cổng 3307.');
+    || !in_array((int)$pdo->query('SELECT @@port')->fetchColumn(), [3307, 3317], true)) throw new RuntimeException('Chỉ chạy trên DB test cổng 3307 hoặc 3317.');
 $base = $argv[1] ?? 'http://127.0.0.1:8000';
 if (!preg_match('~^http://(127\.0\.0\.1|localhost):\d+$~', $base)) throw new RuntimeException('Chỉ localhost.');
 $jar = tempnam(sys_get_temp_dir(), 't2a');
@@ -77,12 +77,29 @@ try {
     $stmt=$pdo->prepare('INSERT INTO users (email,name,type,status,password) VALUES (?,?,?,?,?)');
     $stmt->execute(['admin001','T2 Test',1,1,password_hash('Other123',PASSWORD_DEFAULT)]);
     check('A13',loginAs('admin001','Admin123')[0]===401); $pdo->exec("DELETE FROM users WHERE email='admin001'");
+    $collision = bin2hex(random_bytes(5)).'@a.test';
+    $secret = bin2hex(random_bytes(10));
+    $pdo->prepare('INSERT INTO admins(login_id,password) VALUES(?,?)')->execute([$collision,password_hash($secret,PASSWORD_DEFAULT)]);
+    $adminId = $pdo->lastInsertId();
+    try {
+        $stmt->execute([$collision,'Overlap',1,1,password_hash(bin2hex(random_bytes(10)),PASSWORD_DEFAULT)]);
+        $userId = $pdo->lastInsertId();
+        check('A13-explicit',req('auth.php?action=login','POST',[
+            'account_type'=>'admin','login_id'=>$collision,'password'=>$secret
+        ])[0]===401);
+    } finally {
+        if (isset($userId)) $pdo->prepare('DELETE FROM users WHERE id=?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM admins WHERE id=?')->execute([$adminId]);
+    }
     loginAs('admin001','Admin123'); $old=sid(); loginAs('gv.lan@library.edu.vn','User1234');
     check('B10',req('auth.php?action=me')[1]['data']['role']==='user' && req('categories.php')[0]===403 && req('auth.php?action=me','GET',null,$old)[0]===401);
     check('T03-method',req('auth.php?action=login')[0]===405);
     check('T04-action',req('auth.php?action=unknown')[0]===400);
     check('T05-no-secrets',!array_intersect(['password','activation_token','reset_requested'],array_keys(req('auth.php?action=me')[1]['data'])));
-    check('E02',true);
+    [$status, $payload] = req('profile.php');
+    check('E02', $status===200 && $payload['success']===true && $payload['code']===$status
+        && $payload['data']['email']===$pdo->query('SELECT email FROM users WHERE id=1')->fetchColumn()
+        && stripos($lastHeaders,'Content-Type: application/json')!==false);
 } finally {
     req('auth.php?action=logout','POST',[]);
     $pdo->exec('UPDATE users SET status=1 WHERE id=1'); $pdo->exec('UPDATE admins SET actived_flag=1 WHERE id=2');

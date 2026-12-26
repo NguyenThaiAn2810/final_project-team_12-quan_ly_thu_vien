@@ -4,7 +4,7 @@ if(PHP_SAPI!=='cli') exit(1);
 require_once dirname(__DIR__).'/final-api/app/common/db.php';
 require_once __DIR__.'/csrf.php';
 $pdo=db();
-if(!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/',$pdo->query('SELECT DATABASE()')->fetchColumn()) || (int)$pdo->query('SELECT @@port')->fetchColumn()!==3307) throw new RuntimeException('Chỉ chạy DB test A cổng 3307.');
+if(!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/',$pdo->query('SELECT DATABASE()')->fetchColumn()) || !in_array((int)$pdo->query('SELECT @@port')->fetchColumn(), [3307, 3317], true)) throw new RuntimeException('Chỉ chạy DB test A cổng 3307 hoặc 3317.');
 $configPath=getenv('LIBRARY_MAIL_CONFIG') ?: dirname(__DIR__).'/final-api/app/common/mail.local.php'; $config=require $configPath; $originalConfig=file_get_contents($configPath);
 if(($config['host']??'')!=='127.0.0.1'||($config['port']??0)!==1025) throw new RuntimeException('Chỉ SMTP test local.');
 $base=$argv[1]??'http://localhost:5173';
@@ -74,6 +74,14 @@ try {
     $stmt=$pdo->prepare('SELECT id FROM users WHERE email=?');$stmt->execute([$create['email']]);$createdId=(int)$stmt->fetchColumn();$ids[]=$createdId;$created=userRow($createdId);$avatars[]=$created['avatar'];
     check('CREATE07','Tài khoản admin thêm','Active/type/code đúng', (int)$created['status']===1 && (int)$created['type']===1 && $created['user_code']===$create['user_code'] && $created['activation_token']===null);
     check('CREATE08','Trùng mã/email','422',callApi('readers.php?action=create','POST',$create)[0]===422);
+    foreach (['name','email','user_code','description'] as $field) {
+        $matches = callApi('readers.php?q='.rawurlencode($create[$field]))[1]['data']['items'];
+        check('SEARCH-'.$field,'Tìm theo '.$field,'Có bạn đọc vừa tạo',in_array($createdId,array_column($matches,'id'),true));
+    }
+    $order = array_column(callApi('readers.php')[1]['data']['items'],'id');
+    $sorted = $order;
+    rsort($sorted);
+    check('SEARCH-order','Thứ tự','ID giảm dần',count($order)>1 && $order===$sorted);
     check('CREATE09','Login tài khoản mới','200',callApi('auth.php?action=login','POST',['login'=>$create['email'],'password'=>'Created@123'],'created')[0]===200);
 
     callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>'Start@123'],'user');
@@ -86,8 +94,20 @@ try {
     $updated=userRow($fixture['id']);$avatars[]=$updated['avatar'];
     check('PROFILE05','Field quyền/email không được sửa','Bất biến', $updated['email']===$fixture['email'] && (int)$updated['type']===2 && (int)$updated['status']===1 && userRow($other['id'])['name']==='Bạn đọc kiểm thử');
     check('PROFILE06','Header state','me tên mới',callApi('auth.php?action=me','GET',null,'user')[1]['data']['name']===$malicious);
+    $kept = callApi('profile.php','POST',['name'=>'Bạn đọc kiểm thử'],'user');
+    check('PROFILE14','Không chọn ảnh mới','Giữ ảnh', $kept[0]===200 && $updated['avatar'] && userRow($fixture['id'])['avatar']===$updated['avatar']);
+    $replaced = callApi('profile.php','POST',$profileData,'user');
+    $avatars[] = $newAvatar = userRow($fixture['id'])['avatar'];
+    clearstatcache();
+    check('PROFILE15','Thay ảnh','Xóa đúng ảnh cũ', $replaced[0]===200 && $newAvatar!==$updated['avatar']
+        && is_file(dirname(__DIR__).'/final-api/web/avatar/'.$newAvatar)
+        && !is_file(dirname(__DIR__).'/final-api/web/avatar/'.$updated['avatar']));
     check('PROFILE07','Mật khẩu hiện tại sai','422',callApi('profile.php?action=change_password','POST',['current_password'=>'Wrong@123','password'=>'Changed@123','password_confirmation'=>'Changed@123'],'user')[0]===422);
-    check('PROFILE08','Mật khẩu mới yếu','422',callApi('profile.php?action=change_password','POST',['current_password'=>'Start@123','password'=>'weak1234','password_confirmation'=>'weak1234'],'user')[0]===422);
+    $invalidPassword = str_repeat('a', 8);
+    $invalidChange = ['password'=>$invalidPassword, 'password_confirmation'=>$invalidPassword];
+    $invalidResult = callApi('profile.php?action=change_password','POST',$invalidChange,'user');
+    check('PROFILE08','Mật khẩu mới thiếu số','422 tại trường password',
+        $invalidResult[0]===422 && isset($invalidResult[1]['errors']['password']));
     check('PROFILE09','Mật khẩu không đổi','422',callApi('profile.php?action=change_password','POST',['current_password'=>'Start@123','password'=>'Start@123','password_confirmation'=>'Start@123'],'user')[0]===422);
     $oldCookie=file_get_contents($dir.'/user.cookies');
     callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>'Start@123'],'second');
@@ -99,6 +119,8 @@ try {
     $known=callApi('auth.php?action=forgot_password','POST',['email'=>$fixture['email']],'forgot');
     $unknown=callApi('auth.php?action=forgot_password','POST',['email'=>$prefix.'-missing@example.test'],'forgot');
     check('FORGOT01','Email có/không tồn tại','Cùng thông báo', $known[0]===200 && $known[1]['message']===$unknown[1]['message'] && (int)userRow($fixture['id'])['reset_requested']===1);
+    check('FORGOT05','Thời điểm yêu cầu','Đã lưu, chưa đổi hash',userRow($fixture['id'])['reset_requested_at']!==null
+        && password_verify('Changed@123', userRow($fixture['id'])['password']));
     check('FORGOT02','Email sai định dạng','422',callApi('auth.php?action=forgot_password','POST',['email'=>'bad'],'forgot')[0]===422);
     check('FORGOT03','Email chưa kích hoạt','Không bật cờ',callApi('auth.php?action=forgot_password','POST',['email'=>$pending['email']],'forgot')[0]===200 && (int)userRow($pending['id'])['reset_requested']===0);
     callApi('auth.php?action=forgot_password','POST',['email'=>$fixture['email']],'forgot');
@@ -117,7 +139,7 @@ try {
         $mail=json_decode(file_get_contents('http://127.0.0.1:8025/api/v1/message/'.$item['ID']),true);
         if(preg_match('/Mật khẩu mới: ([^\r\n]+)/u',$mail['Text']??'',$match)) $resetPassword=$match[1];
     }
-    check('RESET04','Mật khẩu email sinh ngẫu nhiên','10 ký tự, hash đúng, API không lộ',is_string($resetPassword)&&strlen($resetPassword)===10&&password_verify($resetPassword,userRow($fixture['id'])['password'])&&!str_contains(json_encode($reset[1]),$resetPassword));
+    check('RESET04','Mật khẩu email sinh ngẫu nhiên','10 ký tự, hash đúng, API không lộ',is_string($resetPassword)&&preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])[A-Za-z0-9]{10}$/D',$resetPassword)===1&&password_verify($resetPassword,userRow($fixture['id'])['password'])&&!str_contains(json_encode($reset[1]),$resetPassword));
     check('RESET05','Xử lý reset lặp','409',callApi('readers.php?action=reset_password','POST',['id'=>$fixture['id']])[0]===409);
     check('RESET06','Login password được gửi','200',callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>$resetPassword],'user')[0]===200);
 
