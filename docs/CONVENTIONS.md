@@ -1,8 +1,8 @@
-# Quy ước dự án · No4 Quản lý thư viện (Mốc T2)
+# Quy ước dự án · No4 Quản lý thư viện
 
 > Bổ sung phần A sau T2: xem [handover](member-a/handover.md). Cơ sở dữ liệu đã có migration `users.auth_version`; client phải lấy `GET auth.php?action=csrf` và gửi `X-CSRF-Token` cho POST/DELETE của auth, readers, profile, categories. `services/api.js` tự xử lý cho Vue; không đổi đường dẫn/contract nghiệp vụ B/C.
 
-Tài liệu này chốt 3 chuẩn dùng chung cho cả 3 thành viên (**A**, **B**, **C**) đúng phạm vi mốc **T2** theo [assigne_list.md](../assigne_list.md). Các thành phần thuộc T4/T5 sẽ được bổ sung đúng vào mốc tương ứng (không làm thừa ở T2).
+Các mục về CSDL, API và phân công file ghi lại phạm vi T2 theo [bảng phân công](../assigne_list.md). Mục 3.2 áp dụng cho các thay đổi tích hợp từ T5.
 
 ---
 
@@ -79,8 +79,12 @@ Dùng chung `json_response()` trong [final-api/app/common/api.php](../final-api/
 | **B** | `final-api/app/model/category.php`, `final-api/app/controller/categories.php`, `final-frontend/src/router/catalogRoutes.js`, `final-frontend/src/views/categories/` |
 | **C** | `final-frontend/src/services/api.js`, `final-api/app/controller/ledger_history.php`, `final-frontend/src/router/loanRoutes.js`, `final-frontend/src/views/loans/` |
 
-### 3.2. Quy trình nhánh & Review chéo
-1. Không push trực tiếp lên `main`. Mỗi tính năng tách nhánh riêng (`feat/a-login-home`, `feat/b-categories`, `feat/c-loan-history`).
-2. Trước khi tạo Pull Request: `git pull origin main`, chạy `php -l` và `npm run build` trong `final-frontend`, test thực tế luồng Vue → PHP → MySQL.
-3. Review chéo trước khi merge: **A review C · B review A · C review B**.
-4. Cấu hình MySQL cục bộ đặt trong `final-api/app/common/db.local.php` (copy từ `db.local.php.example`, không commit lên Git).
+### 3.2. Luồng tích hợp qua Dev và review chéo
+
+1. Giữ `main` làm nhánh ổn định. Dùng `Dev` (chữ D viết hoa) để kiểm thử tích hợp. Mọi thay đổi đi qua pull request.
+2. Chạy `git fetch origin` rồi tạo nhánh riêng bằng `git switch --no-track -c feat/a-ten-chuc-nang origin/Dev`. Đổi tên theo thành viên và chức năng. Với nhánh đang làm, dùng `git diff --stat origin/Dev...HEAD` và kiểm tra thay đổi hai phía trước khi đồng bộ.
+3. Chạy `php -l` cho từng file PHP đã sửa, chạy `npm run build` trong `final-frontend` và thử luồng Vue → PHP → MySQL. Ghi kết quả và phần chưa kiểm thử vào PR. Giữ PR ở dạng Draft nếu còn thiếu kiểm thử cần thiết.
+4. Sau khi commit trên nhánh tính năng, chạy `git push -u origin HEAD`. Mở PR vào **Dev**. Kiểm tra lại ô base vì GitHub có thể chọn main theo mặc định. **A review C · B review A · C review B**.
+5. Sau khi review, ghép PR vào Dev và chạy lại [checklist T5](../README.md#kiểm-tra-trước-khi-bàn-giao). Khi bản tích hợp đạt yêu cầu, mở PR từ **Dev** vào **main**. Ghi SHA đã kiểm thử, kết quả và các bước cập nhật cơ sở dữ liệu. Giữ lại nhánh Dev sau khi ghép.
+
+Đặt cấu hình MySQL và email của mỗi máy trong `final-api/app/common/db.local.php` và `final-api/app/common/mail.local.php`. Không đưa cấu hình riêng hoặc dữ liệu xác thực lên Git.
