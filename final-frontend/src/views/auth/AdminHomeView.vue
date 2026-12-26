@@ -36,7 +36,7 @@ import { RouterLink } from 'vue-router';
       </RouterLink>
       <RouterLink class="home-tile" to="/admin/loans/borrow">
         <strong>Lập phiếu mượn</strong>
-        <span>Chọn bạn đọc, sách và hạn trả</span>
+        <span>Nhập ID sách, ID bạn đọc và ghi chú</span>
       </RouterLink>
       <RouterLink class="home-tile" to="/admin/loans">
         <strong>Sổ cái mượn – trả</strong>
