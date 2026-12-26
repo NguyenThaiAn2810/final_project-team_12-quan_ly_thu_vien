@@ -13,7 +13,7 @@ const run = Date.now().toString(36);
 const email = `registration-${run}@acceptance.test`, createdEmail = `created-${run}@acceptance.test`;
 const image = path.join(root, '.runtime/acceptance/avatar.gif');
 fs.writeFileSync(image, Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'));
-const artifact = path.join(root, 'docs/member-a/evidence'); fs.mkdirSync(artifact, { recursive: true });
+const artifact = path.join(root, '.runtime/e2e'); fs.mkdirSync(artifact, { recursive: true });
 function fixture(command, address) {
   const p = spawnSync(process.env.ACCEPTANCE_PHP || 'D:/xampp/php/php.exe', ['tests/acceptance/fixture.php', command, ...(address ? [address] : [])],
     { cwd: root, encoding: 'utf8', env: { ...process.env, LIBRARY_DB_CONFIG: path.join(root, '.runtime/acceptance/db.php') } });
@@ -77,7 +77,14 @@ async function mailFor(address) {
   };
   observe(page);
   try {
-    const probe = await (await context.request.get(base + '/__acceptance_runtime.php')).json(); assert.ok(probe.db_fixture); assert.equal(probe.sapi, 'apache2handler');
+    if (process.env.ACCEPTANCE_VITE === '1') {
+      const probe = JSON.parse(fixture('probe'));
+      const response = await api(context, 'auth.php?action=login', 'POST', probe);
+      assert.equal(response.status(), 200, 'Vite must use the same fixture database');
+      await api(context, 'auth.php?action=logout', 'POST', {});
+    } else {
+      const probe = await (await context.request.get(base + '/__acceptance_runtime.php')).json(); assert.ok(probe.db_fixture); assert.equal(probe.sapi, 'apache2handler');
+    }
     await step('E2E01', 'Guest direct protected URL', async () => { await page.goto(base + '/admin/users'); await expect(page).toHaveURL(/\/login/); });
     await step('E2E02', 'Server validation on empty login and keyboard focus', async () => {
       await page.locator('#login').focus(); await page.keyboard.press('Tab'); await expect(page.locator('#password')).toBeFocused();
@@ -94,8 +101,42 @@ async function mailFor(address) {
     });
     await step('E2E05', 'Refresh restores Admin session', async () => { await page.reload(); await expect(page.locator('.acc-name')).toHaveText('admin001'); });
     await step('E2E06', 'Account menu outside click and Escape', async () => { await page.locator('.acc-trigger').click(); await expect(page.locator('#account-dropdown')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('#account-dropdown')).toBeHidden(); await expect(page.locator('.acc-trigger')).toBeFocused(); await page.locator('.acc-trigger').click(); await page.getByRole('heading', { name: 'Trang chủ Thủ thư' }).click(); await expect(page.locator('#account-dropdown')).toBeHidden(); });
+    await step('HOME02', 'Tám liên kết thủ thư, quay lại và tải lại trên ba kích thước', async () => {
+      const destinations = {
+        categories: 'Thể loại sách', 'categories/new': 'Thêm thể loại mới',
+        books: 'Kho sách', 'books/new': 'Thêm sách mới', users: 'Quản lý bạn đọc',
+        'loans/borrow': 'Lập phiếu mượn', loans: 'Sổ cái mượn trả', history: 'Lịch sử mượn',
+      };
+      for (const width of [1366, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const tiles = page.locator('.home-links a');
+        await expect(tiles).toHaveCount(8);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        for (const [path, heading] of Object.entries(destinations)) {
+          const url = '/admin/' + path;
+          await page.locator('.home-links a[href="' + url + '"]').click();
+          await expect(page).toHaveURL(base + url);
+          await expect(page.locator('main h1')).toHaveText(heading);
+          await page.goBack();
+          await expect(tiles).toHaveCount(8);
+        }
+        await page.reload();
+        await expect(tiles).toHaveCount(8);
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+    });
     await step('E2E07', 'Admin denied reader page', async () => { await page.goto(base + '/user/profile'); await expect(page).toHaveURL(/\/login/); await expect(page.getByText('Tài khoản hiện tại không có quyền truy cập trang này.')).toBeVisible(); });
     await page.goto(base + '/admin/users');
+    await step('READ-ERROR', 'Thông báo không thể xóa bạn đọc đang mượn', async () => {
+      await page.locator('#reader-query').fill('GV001');
+      await page.locator('.reader-filters button').click();
+      await expect(page.locator('tbody tr')).toHaveCount(1);
+      await expect(page.locator('tbody tr')).toContainText('GV001');
+      await page.getByRole('button', { name: 'Xóa', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận' }).click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.getByRole('alert')).toContainText('đang mượn sách');
+    });
     await step('E2E08', 'No8 search and pagination', async () => {
       await page.locator('#reader-query').fill('e2e'); await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
       await expect(page.locator('tbody tr')).toHaveCount(10); const first = await page.locator('tbody tr').first().textContent();
@@ -109,11 +150,14 @@ async function mailFor(address) {
     });
     await step('E2E10', 'No9 validate, edit confirmation, create', async () => {
       await page.getByRole('link', { name: 'Thêm bạn đọc', exact: true }).click();
+      await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+      await expect(page.locator('#reader-name')).toBeFocused();
+      await expect(page.locator('#reader-avatar')).toHaveAttribute('aria-invalid','true');
       await page.locator('#reader-name').fill('Bạn đọc E2E mới'); await page.locator('#reader-email').fill(createdEmail);
       await page.locator('#reader-user_code').fill('E' + run.slice(-8).toUpperCase()); await page.locator('#reader-password').fill('Create@123');
       await page.locator('#reader-form-type').selectOption('2'); await page.locator('#reader-description').fill('Dữ liệu nghiệm thu độc lập'); await page.locator('#reader-avatar').setInputFiles(image);
       await page.getByRole('button', { name: 'Xác nhận', exact: true }).click(); await expect(page.getByText('Bước 2/3', { exact: false })).toBeVisible();
-      await page.getByRole('button', { name: 'Sửa lại', exact: true }).click(); await expect(page.locator('#reader-email')).toHaveValue(createdEmail); await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+      await page.getByRole('button', { name: 'Sửa lại', exact: true }).click(); await expect(page.locator('#reader-email')).toHaveValue(createdEmail); await expect(page.locator('#reader-avatar')).toHaveValue(/avatar\.gif$/); await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
       let creates=0;await page.route('**/app/controller/readers.php?action=create',async route=>{creates++;await new Promise(resolve=>setTimeout(resolve,200));await route.continue();});
       const createButton=page.locator('form .btn-primary');await createButton.click();await expect(createButton).toBeDisabled();await page.keyboard.press('Enter');
       await expect(page.getByText('Bạn đã đăng ký thành công người dùng.')).toBeVisible();assert.equal(creates,1);await page.unroute('**/app/controller/readers.php?action=create');assert.equal(Number(fixture('get-user', createdEmail).status), 1);
@@ -131,22 +175,74 @@ async function mailFor(address) {
       await page.getByRole('button', { name: 'Xóa', exact: true }).click(); await page.getByRole('button', { name: 'Hủy', exact: true }).click(); assert.ok(fixture('get-user', createdEmail));
       await page.getByRole('button', { name: 'Xóa', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click(); await expect(page.getByText('Không có bạn đọc phù hợp.')).toBeVisible(); assert.equal(fixture('get-user', createdEmail), false);
     });
-    await step('E2E13', 'No3 create category from Vue then No2 delete', async () => {
+    await step('E2E13', 'No3 tạo, No4 sửa và No2 xóa thể loại', async () => {
       await page.goto(base + '/admin/categories/new'); await page.locator('#cat-code').fill('E' + run.slice(-7).toUpperCase()); await page.locator('#cat-name').fill('Thể loại E2E ' + run); await page.locator('#cat-sort-order').fill('99');
       await page.getByRole('button', { name: 'Xác nhận', exact: true }).click(); await page.getByRole('button', { name: 'Đăng ký', exact: true }).click(); await expect(page.getByText('Bạn đã đăng ký thành công thể loại.')).toBeVisible();
+      const found = await (await api(context,'categories.php?q='+encodeURIComponent('Thể loại E2E '+run))).json();
+      const category = found.data.items[0];
+      await page.goto(base + '/admin/categories/' + category.id + '/edit');
+      await expect(page.locator('#edit-cat-name')).toHaveValue(category.name);
+      await page.locator('#edit-cat-sort-order').fill('98');
+      await page.getByRole('button',{ name:'Xác nhận', exact:true }).click();
+      await page.getByRole('button',{ name:'Cập nhật', exact:true }).click();
+      await expect(page.getByText('Bạn đã cập nhật thành công thể loại.')).toBeVisible();
       await page.goto(base+'/admin/categories'); await page.locator('#cat-keyword').fill('Thể loại E2E '+run); await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText('Thể loại E2E '+run);
       await page.getByRole('button',{name:'Xóa',exact:true}).click(); await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click(); await expect(page.locator('tbody tr')).toContainText('Thể loại E2E '+run);
       await page.getByRole('button',{name:'Xóa',exact:true}).click(); await page.getByRole('dialog').getByRole('button',{name:'OK',exact:true}).click();
       await expect(page.getByText(/^Đã xóa thể loại "/)).toBeVisible();
       const list=await(await api(context,'categories.php?q='+encodeURIComponent('Thể loại E2E '+run))).json(); assert.equal(list.data.items.length,0);
     });
+    await step('CATALOG', 'No6 thêm, No7 sửa, No5 tìm sách và kiểm tra tồn kho', async () => {
+      const title = 'Sách E2E ' + run;
+      let book;
+      try {
+        await page.goto(base + '/admin/books/new');
+        await page.locator('#book-category').selectOption('1');
+        await page.locator('#book-name').fill(title);
+        await page.locator('#book-author').fill('E2E');
+        await page.locator('#book-quantity').fill('2');
+        await page.getByRole('button',{name:'Xác nhận',exact:true}).click();
+        await page.getByRole('button',{name:'Đăng ký',exact:true}).click();
+        await expect(page.getByText('Bạn đã đăng ký thành công sách.')).toBeVisible();
+        const result = await (await api(context,'books.php?q='+encodeURIComponent(title))).json();
+        assert.equal(result.data.items.length,1);
+        book = result.data.items[0];
+        assert.equal(book.available_count,2);
+        await page.goto(base + '/admin/books/' + book.id + '/edit');
+        await expect(page.locator('#book-name')).toHaveValue(title);
+        await page.locator('#book-quantity').fill('3');
+        await page.getByRole('button',{name:'Xác nhận',exact:true}).click();
+        await page.getByRole('button',{name:'Cập nhật',exact:true}).click();
+        await expect(page.getByText('Bạn đã cập nhật thành công sách.')).toBeVisible();
+        await page.goto(base + '/admin/books');
+        await page.locator('#book-filter-keyword').fill(title);
+        const search = page.locator('.filter-form button[type="submit"]');
+        await expect(search).toBeEnabled();
+        const filtered = page.waitForResponse(response => {
+          const url = new URL(response.url());
+          return url.pathname.endsWith('/books.php') && url.searchParams.get('q') === title;
+        });
+        await search.click();
+        assert.equal((await filtered).status(), 200);
+        await expect(page.locator('tbody tr')).toHaveCount(1);
+        await expect(page.locator('tbody tr')).toContainText(title);
+        const current = await (await api(context,'books.php?id='+book.id)).json();
+        assert.equal(current.data.available_count,3);
+      } finally {
+        if (book?.name === title) assert.equal((await api(context,'books.php?id='+book.id,'DELETE')).status(),200);
+      }
+    });
     await step('E2E14', 'Logout and browser Back/Forward protected content', async () => { await logout(page); await page.goBack(); await expect(page).toHaveURL(/\/login/); assert.equal(await page.getByRole('heading', { name: 'Thêm thể loại mới' }).count(), 0); await page.goForward(); await expect(page).toHaveURL(/\/login/); await page.reload(); await expect(page).toHaveURL(/\/login/); });
     await step('E2E15', 'Registration password rules, confirmation and avatar', async () => {
-      await page.getByRole('link', { name: 'Đăng ký bạn đọc', exact: true }).click(); await page.locator('#register-name').fill('Bạn đọc đăng ký E2E'); await page.locator('#register-email').fill(email); await page.locator('#register-password').fill('weak1234');
-      await page.locator('#register-confirmation').fill('weak1234'); await page.getByRole('button', { name: 'Xác nhận thông tin →' }).click(); await expect(page.locator('#password-error')).toBeVisible(); await expect(page.locator('#register-password')).toBeFocused();
-      await page.locator('#register-password').fill('Register@123'); await page.locator('#register-confirmation').fill('Register@123'); await expect(page.locator('.password-rules .valid')).toHaveCount(5);
+      await page.getByRole('link', { name: 'Đăng ký bạn đọc', exact: true }).click(); await page.locator('#register-name').fill('Bạn đọc đăng ký E2E'); await page.locator('#register-email').fill(email); await page.locator('#register-password').fill('abcdefgh');
+      await page.locator('#register-confirmation').fill('abcdefgh'); await page.getByRole('button', { name: 'Xác nhận thông tin →' }).click(); await expect(page.locator('#password-error')).toBeVisible(); await expect(page.locator('#register-password')).toBeFocused();
+      await page.locator('#register-password').fill('Register@123'); await page.locator('#register-confirmation').fill('Register@123'); await expect(page.locator('.password-rules .valid')).toHaveCount(3);
       await page.getByRole('button', { name: 'Hiện mật khẩu', exact: true }).click(); await expect(page.locator('#register-password')).toHaveAttribute('type', 'text'); await page.getByRole('button', { name: 'Ẩn mật khẩu', exact: true }).click();
       await page.locator('#register-avatar').setInputFiles(image); await page.getByRole('button', { name: 'Xác nhận thông tin →' }).click(); await expect(page.getByRole('heading', { name: 'Kiểm tra thông tin' })).toBeFocused();
+      await page.getByRole('button', {name:'Sửa lại',exact:true}).click();
+      await expect(page.locator('#register-avatar')).toHaveValue(/avatar\.gif$/);
+      await page.getByRole('button', {name:'Xác nhận thông tin →'}).click();
+      await expect(page.getByRole('heading', { name: 'Kiểm tra thông tin' })).toBeFocused();
       await screenshot(page, 'e2e-register-confirmation'); await page.getByRole('button', { name: 'Đăng ký tài khoản', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Đăng ký thành công' })).toBeVisible();
     });
     await step('E2E16', 'Activation email link and one-time activation', async () => {
@@ -156,7 +252,17 @@ async function mailFor(address) {
     });
     await step('E2E17', 'Reader login, refresh and Admin URL denied', async () => { await login(page, email, 'Register@123'); await expect(page).toHaveURL(/\/user$/); await page.reload(); await expect(page.locator('.acc-name')).toHaveText('Bạn đọc đăng ký E2E'); await page.goto(base + '/admin/users'); await expect(page).toHaveURL(/\/login/); });
     await step('E2E18', 'Profile upload/name updates header and preserves immutable fields', async () => {
-      await page.goto(base + '/user/profile'); await expect(page.locator('#profile-name')).toBeVisible(); await page.locator('#profile-name').fill('Bạn đọc E2E cập nhật'); await page.locator('#profile-avatar').setInputFiles(image);
+      await page.goto(base + '/user');
+      await page.locator('.acc-trigger').click();
+      await expect(page.locator('.dd-t')).toHaveText(/\d{4}-\d\d-\d\d \d\d:\d\d/);
+      await page.locator('#account-dropdown a').click();
+      await expect(page.locator('#profile-name')).toBeVisible(); await page.locator('#profile-name').fill('E2E' + 'a'.repeat(97));
+      await page.getByRole('button', { name: 'Cập nhật hồ sơ', exact: true }).click();
+      await expect(page.locator('.acc-name')).toHaveText('E2E' + 'a'.repeat(97));
+      await page.setViewportSize({ width:390,height:844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.setViewportSize({ width:1366,height:900 });
+      await page.locator('#profile-name').fill('Bạn đọc E2E cập nhật'); await page.locator('#profile-avatar').setInputFiles(image);
       await page.getByRole('button', { name: 'Cập nhật hồ sơ', exact: true }).click(); await expect(page.locator('.acc-name')).toHaveText('Bạn đọc E2E cập nhật'); await expect(page.locator('.av img')).toBeVisible();
       await expect.poll(()=>page.locator('.av img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
       await page.reload(); await expect(page.locator('#profile-name')).toHaveValue('Bạn đọc E2E cập nhật'); await screenshot(page, 'e2e-profile');
@@ -169,7 +275,7 @@ async function mailFor(address) {
       await logout(page); await page.getByRole('link', { name: 'Quên mật khẩu?', exact: true }).click(); await page.locator('#forgot-email').fill(email); await page.getByRole('button', { name: 'Gửi yêu cầu', exact: true }).click(); await expect(page.getByRole('status')).toContainText('Đã ghi nhận yêu cầu');
       await login(page, 'admin001', 'Admin123'); await page.goto(base + '/admin/users'); await page.locator('#reader-query').fill(email); await page.locator('input[type=checkbox]').check(); await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click(); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText(email); await expect(page.getByRole('button', { name: 'Reset mật khẩu', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Reset mật khẩu', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('không hiển thị', { ignoreCase: true }); await page.getByRole('dialog').getByRole('button', { name: 'Hủy', exact: true }).click();
-      await page.getByRole('button', { name: 'Reset mật khẩu', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click(); await expect(page.getByText('Đã gửi mật khẩu mới tới email bạn đọc.')).toBeVisible();
+      await page.getByRole('button', { name: 'Reset mật khẩu', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click(); await expect(page.getByText('Đã gửi mật khẩu mới tới ' + email + '.')).toBeVisible();
       const mail = await mailFor(email), match = mail.Text.match(/Mật khẩu mới: ([^\r\n]+)/); assert.ok(match); await logout(page); await login(page, email, match[1]); await expect(page).toHaveURL(/\/user$/);
     });
     await step('E2E21', 'Desktop/tablet/mobile layout no horizontal overflow', async () => {

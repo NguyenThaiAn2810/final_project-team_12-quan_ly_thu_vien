@@ -1,5 +1,58 @@
 # Chạy phần A trên Windows / PowerShell 5.1
 
+## Chạy lại T5 với Vite, PHP 8.6, MySQL và Mailpit
+
+Từ thư mục gốc của một worktree sạch, kiểm tra `php -v`, `php -m` (pdo_mysql, curl, fileinfo, mbstring), `node -v` và `npm.cmd -v`. Dùng Node 26.x. Bật MySQL thử nghiệm riêng trên loopback, cùng cổng trong và ngoài nếu dùng Docker. Fixture dùng tài khoản root cục bộ không mật khẩu như cấu hình test của nhóm. Chỉ dùng với máy thử cô lập. Không trỏ vào DB đang có dữ liệu.
+
+1. Dùng cổng 3317 cho lần chạy này. 3307 là mặc định cũ. Chạy prepare một lần cho DB mới, lệnh sẽ từ chối nếu đã có cấu hình. Với DB fixture có sẵn chỉ chạy check. Không chạy seed lên DB hiện hữu vì seed có TRUNCATE.
+2. Bật Mailpit riêng với SMTP `127.0.0.1:1025` và giao diện `127.0.0.1:8025`. Fixture sao chép `mail.local.php.example`. Kiểm tra host và cổng trước khi chạy. Đặt `activation_url` trùng địa chỉ Vue, ví dụ `http://127.0.0.1:5173/activate`. Không dùng cấu hình gửi ra Internet cho các bộ test này.
+3. Chạy phần khai báo biến môi trường trong từng cửa sổ PowerShell dùng cho PHP hoặc test. Mở server sau khi có fixture.
+
+```powershell
+$env:ACCEPTANCE_DB_PORT='3317'
+$env:LIBRARY_DB_CONFIG="$PWD\.runtime\acceptance\db.php"
+$env:LIBRARY_MAIL_CONFIG="$PWD\.runtime\acceptance\mail.php"
+# Chỉ tạo lần đầu
+php tests/acceptance/fixture.php prepare
+php tests/acceptance/fixture.php check
+php database/migrate-member-a.php
+php tests/acceptance/fixture.php seed-e2e
+Push-Location final-frontend
+npm.cmd ci
+npm.cmd run build
+Pop-Location
+```
+
+Trong hai cửa sổ dùng chung cấu hình fixture và thư mục session, lần lượt chạy `php -d opcache.enable=0 -S 127.0.0.1:8086 -t final-api` và lệnh tương tự cho 8087. Tắt opcache của hai server thử để nhận thay đổi cấu hình khi mô phỏng SMTP lỗi. Cửa sổ Vite chạy từ thư mục gốc.
+
+```powershell
+$env:VITE_API_PROXY_TARGET='http://127.0.0.1:8086'
+npm.cmd --prefix final-frontend run dev -- --host 127.0.0.1
+```
+
+Cài Microsoft Edge và Playwright nếu máy chưa có. Giữ công cụ trong `.runtime`. Chạy từng nhóm theo thứ tự, tránh cùng sửa cấu hình SMTP khi đang thử rollback.
+
+```powershell
+npm.cmd install --prefix .runtime/browser-tools playwright@1.66.1
+$env:ACCEPTANCE_URL='http://127.0.0.1:5173'
+$env:ACCEPTANCE_PHP=(Get-Command php).Source
+$env:ACCEPTANCE_VITE='1'
+python tests/acceptance/run-matrix.py --php $env:ACCEPTANCE_PHP --base http://127.0.0.1:8086 --name t5
+php tests/acceptance/batch.php
+php tests/acceptance/error-logging.php
+node tests/auth-store.mjs
+node tests/member-a-ui.mjs
+node tests/registration-render.mjs
+node tests/acceptance/e2e.cjs
+php tests/acceptance/t5-review.php
+```
+
+Để kiểm tra riêng API No18 và tổng quan, dùng `git archive --format=zip -o .runtime/review.zip 50c6f03 final-api` và `Expand-Archive .runtime/review.zip .runtime/review` vào thư mục mới. Chạy PHP trên 8088 với cùng cấu hình và `-t .runtime/review/final-api`. Thêm `--t5` cho t5-review.php. Script trả mã 1 khi có ca FAIL, xem [review C](review-member-c.md). Edge lưu ảnh và kết quả dưới `.runtime/e2e`. Không đưa tệp riêng, log hoặc thư vào Git.
+
+Với DB nhóm, xem phần Database bên dưới và sao lưu trước migration. SMTP riêng cấu hình theo mẫu `mail.local.php.example`, dùng TLS, cổng và tài khoản do nhà cung cấp cấp. Chỉ ghi bí mật vào cấu hình local. Batch mặc định dry-run. Ví dụ cron sau khi nhóm phê duyệt lịch chạy và kiểm tra cấu hình DB của CLI là `0 * * * * /usr/bin/php /var/www/final-api/batch/delete_inactive_users.php --apply`. Trên Windows chọn php.exe, đường dẫn script tuyệt đối và `--apply`, lặp mỗi giờ vào phút 0. Chưa cài lịch trong đợt T5.
+
+## Hướng dẫn lịch sử cho Apache và MariaDB
+
 ## Môi trường nghiệm thu đã chạy thực tế
 
 Các blocker browser/runtime/Apache/Scheduler đã được nghiệm thu; xem [acceptance-report.md](acceptance-report.md). Dùng acceptance riêng để không thay cấu hình SMTP/DB đang phát triển.
@@ -125,7 +178,7 @@ Set-Location final-frontend
 npm.cmd run build
 ```
 
-API tests kiểm tra đúng DB test A tiền tố/cổng 3307; không chạy được trên DB B/production. Tests tự dọn fixture user/avatar/phiếu mượn/email của mình, khôi phục config. Mật khẩu demo xem seed.sql trên máy; không dùng dữ liệu cá nhân để test phá trạng thái.
+API tests kiểm tra đúng DB test A và cổng 3307 hoặc 3317, không chạy được trên DB B/production. Tests tự dọn fixture user/avatar/phiếu mượn/email của mình, khôi phục config. Mật khẩu demo xem seed.sql trên máy; không dùng dữ liệu cá nhân để test phá trạng thái.
 
 ## Batch nâng cao
 

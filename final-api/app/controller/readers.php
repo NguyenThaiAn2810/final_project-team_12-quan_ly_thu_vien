@@ -19,11 +19,13 @@ $action=$_GET['action']??'';
 if(in_array($action,['create','validate'],true)) {
     $input=validate_reader(read_registration_body()); $avatar=validate_registration_avatar();
     if(!$avatar) throw new ApiException(422,'Hãy chọn avatar.',['avatar'=>'Hãy chọn avatar.']);
-    $model->assertUnique($input);
-    if($action==='validate') json_response(true,'Thông tin hợp lệ.');
+    if($action==='validate') {
+        $model->assertUnique($input);
+        json_response(true,'Thông tin hợp lệ.');
+    }
     $model->create($input,$avatar); json_response(true,'Bạn đã đăng ký thành công người dùng.',null,201);
 }
 $input=read_json_body(); $id=positive_integer($input['id']??null,'id');
 if($action==='lock' || $action==='unlock') { $model->changeStatus($id,$action==='lock'); json_response(true,'Đã cập nhật trạng thái.'); }
-if($action==='reset_password') { $model->resetPassword($id); json_response(true,'Đã gửi mật khẩu mới tới email bạn đọc.'); }
+if($action==='reset_password') { $email=$model->resetPassword($id); json_response(true,"Đã gửi mật khẩu mới tới $email."); }
 throw new ApiException(400,'Thao tác không hợp lệ.');

@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/final-api/app/common/db.php';
 require_once __DIR__.'/csrf.php';
 $pdo = db();
 if (!preg_match('/^quan_ly_thu_vien_test_a_\d{8}_\d{6}$/', $pdo->query('SELECT DATABASE()')->fetchColumn())
-    || (int) $pdo->query('SELECT @@port')->fetchColumn() !== 3307) throw new RuntimeException('Chỉ chạy trên DB test cô lập cổng 3307.');
+    || !in_array((int)$pdo->query('SELECT @@port')->fetchColumn(), [3307, 3317], true)) throw new RuntimeException('Chỉ chạy trên DB test cô lập cổng 3307 hoặc 3317.');
 $base = $argv[1] ?? 'http://localhost:5173';
 if (!preg_match('~^http://(127\.0\.0\.1|localhost):\d+$~', $base)) throw new RuntimeException('Chỉ localhost.');
 $configPath = getenv('LIBRARY_MAIL_CONFIG') ?: dirname(__DIR__) . '/final-api/app/common/mail.local.php';
@@ -70,8 +70,7 @@ try {
     foreach ([['empty-name','name',''], ['empty-email','email',''], ['email-format','email','not-an-email'],
         ['name-long','name',str_repeat('a',101)], ['email-long','email',str_repeat('a',95).'@example.test'],
         ['password-empty','password',''], ['too-short','password','Aa1!abc'], ['too-long','password',str_repeat('Aa1!',9)],
-        ['no-upper','password','library@123'], ['no-lower','password','LIBRARY@123'], ['no-digit','password','Library@abc'],
-        ['no-special','password','Library123'], ['space-not-special','password','Library 123'],
+        ['no-letter','password','12345678'], ['no-digit','password','Library@abc'],
         ['control-char','password',"Lib\0rary@123"], ['no-confirm','password_confirmation',''],
         ['wrong-confirm','password_confirmation','Different@123'], ['type-array','password',[]], ['type-name','name',42],
         ['type-email','email',[]], ['type-confirm','password_confirmation',[]]] as [$id, $field, $value]) {
@@ -80,6 +79,11 @@ try {
         [$status, $data] = request('register_validate', $input);
         [$finalStatus, $finalData] = request('register', $input);
         check('R-' . $id, $status === 422 && isset($data['errors'][$field]) && $finalStatus === 422 && isset($finalData['errors'][$field]));
+    }
+    foreach (['lowercase1','UPPERCASE2','a1234567',str_repeat('a1',16)] as $index => $password) {
+        $valid = values('policy');
+        $valid['password'] = $valid['password_confirmation'] = $password;
+        check('R-policy-'.$index, request('register_validate', $valid)[0] === 200);
     }
     $input = values('main');
     check('R-validate-no-write', request('register_validate', $input)[0] === 200 && row($input['email']) === null);

@@ -19,7 +19,7 @@ function send_activation_email(string $email, string $name, string $token): void
     }
     $link = $url . '?token=' . rawurlencode($token);
     send_library_email($email, '[Quản lý thư viện] Kích hoạt tài khoản',
-        "Xin chào $name,\n\nBạn vừa đăng ký tài khoản thư viện bằng email này.\nBấm liên kết sau để kích hoạt (hiệu lực 24 giờ):\n$link\n\nNếu bạn không đăng ký, hãy bỏ qua email này.\n");
+        "Xin chào $name,\n\nBạn vừa đăng ký tài khoản thư viện bằng email này.\nBấm liên kết sau để kích hoạt (hiệu lực 24 giờ, tài khoản chưa kích hoạt quá hạn sẽ bị xóa):\n$link\n\nNếu bạn không đăng ký, hãy bỏ qua email này.\n");
 }
 
 function send_reset_email(string $email, string $name, string $password): void

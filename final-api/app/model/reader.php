@@ -86,9 +86,9 @@ class ReaderModel
         $stmt=$this->connection->prepare('UPDATE users SET reset_requested=1, reset_requested_at=NOW() WHERE email=? AND status=1'); $stmt->execute([$email]);
     }
 
-    public function resetPassword(int $id): void
+    public function resetPassword(int $id): string
     {
-        $groups=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnopqrstuvwxyz','23456789','!@#$%'];
+        $groups=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnopqrstuvwxyz','23456789'];
         $chars=[];
         foreach($groups as $group) $chars[]=$group[random_int(0,strlen($group)-1)];
         $all=implode('',$groups);
@@ -103,6 +103,7 @@ class ReaderModel
             try { send_reset_email($user['email'],$user['name'],$password); }
             catch(Throwable $error) { error_log('Không gửi được email reset: '.get_class($error)); throw new ApiException(503,'Không gửi được email, vui lòng thử lại.'); }
             $this->connection->commit();
+            return $user['email'];
         } catch(Throwable $error) { if($this->connection->inTransaction()) $this->connection->rollBack(); throw $error; }
     }
 
@@ -114,9 +115,10 @@ class ReaderModel
 
     public function updateProfile(int $id, string $name, ?array $avatar): void
     {
-        $new=store_reader_avatar($avatar);
+        $new = null;
         $this->connection->beginTransaction();
         try {
+            $new = store_reader_avatar($avatar);
             $stmt=$this->connection->prepare('SELECT avatar FROM users WHERE id=? AND status=1 FOR UPDATE'); $stmt->execute([$id]); $old=$stmt->fetch();
             if(!$old) throw new ApiException(401,'Phiên không còn hợp lệ.');
             $stmt=$this->connection->prepare('UPDATE users SET name=:name,avatar=:avatar WHERE id=:id');

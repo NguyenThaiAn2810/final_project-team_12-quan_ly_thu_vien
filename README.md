@@ -1,17 +1,36 @@
-# No4 — Hệ thống Quản lý Thư viện (Nhóm 12 · Mốc T2)
+# No4 — Hệ thống Quản lý Thư viện (Nhóm 12)
 
-Dự án cuối kỳ theo đề **No4 – Quản lý thư viện**, gồm backend PHP (`final-api`), frontend Vue 3 (`final-frontend`) và cơ sở dữ liệu MySQL (`database/`). Phiên bản hiện tại tuân thủ đúng phạm vi **mốc checkpoint T2** (không làm thừa phần T4/T5).
+Dự án gồm API PHP (`final-api`), giao diện Vue 3 (`final-frontend`) và MySQL (`database/`).
+
+## Nghiệm thu T5 ngày 26/12/2026
+
+Xem [bảng 18 màn hình, kết quả và kịch bản demo](docs/member-a/t5-integration-report.md), [review mượn trả](docs/member-a/review-member-c.md) và [cách chạy thử trên Windows](docs/member-a/windows-setup.md). PR #4 vẫn là Draft. No10, No17, No18 và tổng quan nằm trên nhánh riêng. Đọc kết quả theo SHA trước khi demo.
+
+## Tích hợp T5 qua Dev
+
+1. Tạo nhánh tính năng từ `origin/Dev` sau khi chạy `git fetch origin`. Ví dụ: `git switch --no-track -c feat/a-ten-chuc-nang origin/Dev`. Nếu đã có nhánh, đối chiếu thay đổi với Dev trước khi ghép.
+2. Commit trên nhánh riêng, chạy kiểm thử và đẩy bằng `git push -u origin HEAD`. Mở PR với **base là Dev**. B review A, C review B, A review C.
+3. Sau review, ghép từng PR vào Dev và kiểm thử lại với dữ liệu thử. Khi các luồng chính đã đạt, mở PR **từ Dev vào main** và ghi rõ SHA đã kiểm thử. Giữ main làm nhánh mặc định. Không đẩy trực tiếp vào main hay Dev.
+
+### Kiểm tra trước khi bàn giao
+
+- **A** đăng nhập bằng hai vai trò, kiểm tra menu, khóa tài khoản, hồ sơ, kích hoạt và cấp lại mật khẩu. Xem [hướng dẫn bàn giao](docs/member-a/handover.md) để chuẩn bị cơ sở dữ liệu và email thử.
+- **B** đối chiếu kho sách với thay đổi của No10 và No17. Kiểm tra sửa bạn đọc, tra cứu công khai và số lượng còn lại.
+- **C** kiểm tra lập phiếu, gia hạn, nhận trả, lịch sử và No18. Khi ghép tổng quan, giữ các liên kết kho sách, lập phiếu và sổ cái trên trang chủ thủ thư.
+- Chạy `php -l` cho các tệp PHP thay đổi và `npm run build` trong `final-frontend`. Kiểm thử Vue → PHP → MySQL. Ghi riêng các ca đạt, lỗi và chưa chạy cho từng bản tích hợp.
+
+Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) cho phần A. Các báo cáo ngày 22/12/2026 phản ánh lần nghiệm thu trước khi ghép kho sách ở PR #2. No13 đã có màn hình và API trên bản nền `ec62133`. Cần kiểm thử lại trên Dev cùng No10, No17, No18 và tổng quan.
 
 ## Tài liệu dự án
 - Nghiệm thu blocker bằng Edge/Playwright, Apache, PHP8.6 và Scheduler: [docs/member-a/acceptance-report.md](docs/member-a/acceptance-report.md)
 - Bàn giao toàn bộ phần A (No1/8/9/14/15/16): [docs/member-a/implementation-report.md](docs/member-a/implementation-report.md)
 - Chạy Windows và migration bắt buộc: [docs/member-a/windows-setup.md](docs/member-a/windows-setup.md)
-- Đăng ký bạn đọc, mật khẩu mạnh và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)
+- Đăng ký bạn đọc, quy tắc mật khẩu và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)
 - Bảng phân công & quy định mốc nộp: [assigne_list.md](assigne_list.md)
 - Đặc tả chức năng No4: [No4_quan_ly_thu_vien.md](No4_quan_ly_thu_vien.md)
 - Quy ước DB, API & Git (T2): [docs/CONVENTIONS.md](docs/CONVENTIONS.md)
 
-## Phạm vi mốc T2
+## Phạm vi ban đầu ở mốc T2
 - **Khung chung (A, B, C):** `final-api` (giữ khung starter + `db.php` hỗ trợ `db.local.php` + `auth.php`), `final-frontend` (Vue 3 + Vite + Router + `src/services/api.js` + `AppHeader.vue`) và SQL 6 bảng + dữ liệu mẫu (`database/schema.sql`, `database/seed.sql`).
 - **A (No1 phần T2):** Đăng nhập, đăng xuất, phân quyền phía PHP và khung trang chủ Admin / User.
 - **B (No2 & No3):** Tìm kiếm / xóa thể loại và thêm mới thể loại (3 bước Nhập → Xác nhận → Hoàn tất).
@@ -45,10 +64,12 @@ Dự án cuối kỳ theo đề **No4 – Quản lý thư viện**, gồm backen
 
 ## Hướng dẫn cài đặt & chạy cục bộ
 
-### 1. Import cơ sở dữ liệu MySQL
+### 1. Chuẩn bị cơ sở dữ liệu MySQL
+
+Chỉ chạy hai lệnh dưới đây trên cơ sở dữ liệu mới. Với cơ sở dữ liệu đã có dữ liệu, hãy sao lưu và làm theo [hướng dẫn migration phần A](docs/member-a/windows-setup.md).
 ```powershell
-mysql -u root -p --default-character-set=utf8mb4 < database/schema.sql
-mysql -u root -p --default-character-set=utf8mb4 < database/seed.sql
+mysql -u root -p --default-character-set=utf8mb4 --execute="source database/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 --execute="source database/seed.sql"
 ```
 
 *(Nếu MySQL cục bộ khác cấu hình mặc định `127.0.0.1:3306 / root / mật khẩu rỗng`, copy `final-api/app/common/db.local.php.example` thành `final-api/app/common/db.local.php` và chỉnh lại).*
@@ -62,7 +83,7 @@ php -S 127.0.0.1:8000
 ### 3. Chạy Frontend (`final-frontend`)
 ```powershell
 cd final-frontend
-npm install
+npm ci
 npm run dev
 ```
 

@@ -1,0 +1,556 @@
+{
+  "date": "2026-12-26",
+  "commit": "7df8054f1e166178cddfc043902e1f876e081daf",
+  "php": "PHP 8.6.1 (cli) (built: Dec 15 2026 21:34:17) (NTS Visual C++ 2026 x64)",
+  "lint": [
+    {
+      "file": "final-api\\batch\\delete_inactive_users.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\api.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\auth.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\db.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\mail.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\reader.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\registration.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\common\\upload.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\announcement.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\auth.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\books.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\categories.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\common.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\ledger_history.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\loans.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\profile.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\controller\\readers.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\announcement.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\auth.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\book.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\category.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\ledger_history.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\loan.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\reader.php",
+      "status": "PASS"
+    },
+    {
+      "file": "final-api\\app\\model\\registration.php",
+      "status": "PASS"
+    },
+    {
+      "file": "database\\migrate-member-a.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\auth-api.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\csrf.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\member-a-api.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\prepare-test-db.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\registration-api.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\batch.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\error-logging.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\fixture.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\smtp-connect.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\smtp-live.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\smtp-status.php",
+      "status": "PASS"
+    },
+    {
+      "file": "tests\\acceptance\\t5-review.php",
+      "status": "PASS"
+    }
+  ],
+  "api": [
+    {
+      "suite": "member-a-api",
+      "count": 73,
+      "status": "PASS",
+      "passed": [
+        "ENV01",
+        "SEC01",
+        "AUTH01",
+        "SEC02",
+        "READ01",
+        "READ02",
+        "READ03",
+        "READ04",
+        "READ05",
+        "SEC03",
+        "SEC04",
+        "READ06",
+        "SEC05",
+        "SEC06",
+        "SEC07",
+        "READ07",
+        "READ08",
+        "READ09",
+        "READ10",
+        "READ11",
+        "CREATE01",
+        "CREATE02",
+        "CREATE03",
+        "CREATE04",
+        "CREATE05",
+        "CREATE06",
+        "CREATE07",
+        "CREATE08",
+        "SEARCH-name",
+        "SEARCH-email",
+        "SEARCH-user_code",
+        "SEARCH-description",
+        "SEARCH-order",
+        "CREATE09",
+        "PROFILE01",
+        "PROFILE02",
+        "PROFILE03",
+        "PROFILE04",
+        "PROFILE05",
+        "PROFILE06",
+        "PROFILE14",
+        "PROFILE15",
+        "PROFILE07",
+        "PROFILE08",
+        "PROFILE09",
+        "PROFILE10",
+        "PROFILE11",
+        "PROFILE13",
+        "PROFILE12",
+        "FORGOT01",
+        "FORGOT05",
+        "FORGOT02",
+        "FORGOT03",
+        "FORGOT04",
+        "RESET01",
+        "RESET02",
+        "RESET03",
+        "RESET07",
+        "RESET04",
+        "RESET05",
+        "RESET06",
+        "DELETE01",
+        "DELETE02",
+        "DELETE03",
+        "DELETE04",
+        "BREG01",
+        "BREG02",
+        "BATCH01",
+        "BATCH02",
+        "BREG03",
+        "BREG04",
+        "BREG05",
+        "AUTH02"
+      ]
+    },
+    {
+      "suite": "auth-api",
+      "count": 37,
+      "status": "PASS",
+      "passed": [
+        "B01",
+        "C01",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "T01-types",
+        "T02-password-spaces",
+        "A07",
+        "T06-cookie",
+        "T07-role-ignored",
+        "B02",
+        "C03",
+        "E04",
+        "B05",
+        "B06",
+        "B07",
+        "A08",
+        "A14",
+        "B03",
+        "C02",
+        "B08",
+        "A09",
+        "A10",
+        "A11",
+        "T08-invalid-status",
+        "B09",
+        "A12",
+        "A13",
+        "A13-explicit",
+        "B10",
+        "T03-method",
+        "T04-action",
+        "T05-no-secrets",
+        "E02"
+      ]
+    },
+    {
+      "suite": "registration-api",
+      "count": 58,
+      "status": "PASS",
+      "passed": [
+        "R-empty-name",
+        "R-empty-email",
+        "R-email-format",
+        "R-name-long",
+        "R-email-long",
+        "R-password-empty",
+        "R-too-short",
+        "R-too-long",
+        "R-no-letter",
+        "R-no-digit",
+        "R-control-char",
+        "R-no-confirm",
+        "R-wrong-confirm",
+        "R-type-array",
+        "R-type-name",
+        "R-type-email",
+        "R-type-confirm",
+        "R-policy-0",
+        "R-policy-1",
+        "R-policy-2",
+        "R-policy-3",
+        "R-validate-no-write",
+        "R-created",
+        "R-server-owned-fields",
+        "R-hashed-password",
+        "R-token-expiry",
+        "R-no-secret-response",
+        "R-no-auto-login",
+        "R-unactivated-login",
+        "R-duplicate-email",
+        "R-smtp-delivery",
+        "R-activate-method",
+        "R-invalid-token",
+        "R-unknown-token",
+        "R-activation",
+        "R-token-cleared",
+        "R-one-use-token",
+        "R-login-after-activation",
+        "R-me-after-registration",
+        "R-avatar-validation",
+        "R-avatar-save",
+        "R-avatar-random-name",
+        "R-avatar-mime",
+        "R-avatar-extension",
+        "R-avatar-size",
+        "R-expired-token",
+        "R-replace-expired-registration",
+        "R-remove-expired-avatar",
+        "R-old-token-invalid-after-replace",
+        "R-smtp-failure",
+        "R-smtp-failure-rollback",
+        "R-password-not-trimmed",
+        "R-rate-limit-0",
+        "R-rate-limit-1",
+        "R-rate-limit-2",
+        "R-rate-limit-3",
+        "R-rate-limit-4",
+        "R-rate-limit-5"
+      ]
+    }
+  ],
+  "batch": {
+    "BATCH03": "PASS",
+    "BATCH04": "PASS",
+    "BATCH05": "PASS",
+    "BATCH06": "PASS",
+    "BATCH07": "PASS",
+    "BATCH08": "PASS",
+    "BATCH12": "PASS",
+    "BATCH13": "PASS",
+    "BATCH09": "PASS",
+    "BATCH10": "PASS",
+    "BATCH14": "PASS",
+    "BATCH11": "PASS"
+  },
+  "log": {
+    "id": "LOG01",
+    "status": "PASS",
+    "version": "8.6.1"
+  },
+  "browser": {
+    "results": [
+      {
+        "id": "E2E01",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E02",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E03",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E04",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E05",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E06",
+        "status": "PASS"
+      },
+      {
+        "id": "HOME02",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E07",
+        "status": "PASS"
+      },
+      {
+        "id": "READ-ERROR",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E08",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E09",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E10",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E11",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E12",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E13",
+        "status": "PASS"
+      },
+      {
+        "id": "CATALOG",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E14",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E15",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E16",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E17",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E18",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E19",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E20",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E21",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E23",
+        "status": "PASS"
+      },
+      {
+        "id": "E2E22",
+        "status": "PASS"
+      }
+    ],
+    "browserErrors": [],
+    "badResponses": [],
+    "failureRequests": []
+  },
+  "vue": {
+    "passed": [
+      "STORE01",
+      "STORE02",
+      "STORE03",
+      "STORE04",
+      "STORE05",
+      "STORE06",
+      "STORE07",
+      "STORE08",
+      "ROUTER01",
+      "ROUTER02",
+      "ROUTER03",
+      "ROUTER04",
+      "ROUTER05",
+      "ROUTER06",
+      "ROUTER07",
+      "ROUTER08",
+      "ROUTER09",
+      "HOME01",
+      "UI01",
+      "UI02",
+      "UI03",
+      "UI04",
+      "UI05",
+      "UI-SSR01",
+      "UI-SSR02",
+      "UI-SSR03",
+      "UI-SSR04",
+      "UI-SSR05"
+    ]
+  },
+  "review": {
+    "passed": [
+      "A-reset-race",
+      "A-roles",
+      "A-batch-http",
+      "C-last-copy",
+      "C-empty",
+      "C-rollback",
+      "C-teacher-days",
+      "C-wrong-owner",
+      "C-renew",
+      "C-renew-limit",
+      "C-return",
+      "C-return-twice",
+      "C-renew-returned",
+      "C-limit-5",
+      "C-limit-10",
+      "C-student-renew",
+      "C-renew-overdue",
+      "C-history-user",
+      "C-history-book"
+    ],
+    "failed": [
+      "C-duplicate",
+      "C-overdue",
+      "C-group-1-3",
+      "C-group-4-7",
+      "C-group-8-14",
+      "C-group-15+"
+    ],
+    "t5": {
+      "commit": "50c6f0327a0c618b83a29db82cf7972d7dcedbe5",
+      "passed": [
+        "T5-owner-open",
+        "T5-owner-returned",
+        "T5-dashboard",
+        "T5-roles"
+      ],
+      "manualFailures": [
+        "No10-password",
+        "No17-guest"
+      ]
+    }
+  }
+}

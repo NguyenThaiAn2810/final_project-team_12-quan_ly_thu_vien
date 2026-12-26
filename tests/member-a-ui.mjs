@@ -19,7 +19,8 @@ try {
   const {clearAuth}=await server.ssrLoadModule('/src/stores/auth.js');
   const {authRoutes}=await server.ssrLoadModule('/src/router/authRoutes.js');
   const {catalogRoutes}=await server.ssrLoadModule('/src/router/catalogRoutes.js');
-  const routes=[...authRoutes,...catalogRoutes].map(route=>({...route,component:{render:()=>null}}));
+  const {loanRoutes}=await server.ssrLoadModule('/src/router/loanRoutes.js');
+  const routes=[...authRoutes,...catalogRoutes,...loanRoutes].map(route=>({...route,component:{render:()=>null}}));
   const router=createRouter({history:createMemoryHistory(),routes}); router.beforeEach(authorizeRoute);
   async function navigate(path,expected){await router.push(path);assert.equal(router.currentRoute.value.path,expected);}
   await navigate('/admin/users','/login');console.log('ROUTER01 guest protected page: PASS');
@@ -36,6 +37,21 @@ try {
     const {default:component}=await server.ssrLoadModule(filename);
     return renderToString(createSSRApp(component,props).use(router));
   }
+  const home=await render('/src/views/auth/AdminHomeView.vue');
+  const links=[...home.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
+  const expected=['/admin/categories','/admin/categories/new','/admin/books','/admin/books/new',
+    '/admin/users','/admin/loans/borrow','/admin/loans','/admin/history'];
+  assert.deepEqual(links.sort(),expected.sort());
+  for(const path of links){
+    const matched=router.resolve(path).matched;
+    assert.equal(matched.length,1);
+    assert.equal(matched[0].meta.role,'admin');
+    account={role:'user'};
+    await navigate(path,'/login');
+    account={role:'admin'};
+    await navigate(path,path);
+  }
+  console.log('HOME01 eight unique admin destinations and both roles: PASS');
   const malicious='<script>alert("xss")</script>';
   const fields=await render('/src/components/ReaderFields.vue',{form:{name:malicious,email:'test@example.test',user_code:'TEST',password:'',type:'1',description:malicious}});
   assert.ok(!fields.includes('<script>'));assert.ok(fields.includes('&lt;script&gt;'));console.log('UI01 XSS escaped in inputs/textarea: PASS');

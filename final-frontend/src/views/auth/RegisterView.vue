@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import api from '@/services/api';
+import { avatarError, passwordRules, readerErrors } from '@/services/readerValidation';
 
 const step = ref(1);
 const form = reactive({ name: '', email: '', password: '', password_confirmation: '' });
@@ -14,13 +15,7 @@ const avatarPreview = ref('');
 const formElement = ref(null);
 const stepHeading = ref(null);
 const emailSent = ref('');
-const rules = computed(() => [
-  { label: 'Từ 8 đến 32 ký tự', valid: Array.from(form.password).length >= 8 && Array.from(form.password).length <= 32 },
-  { label: 'Có chữ hoa (A–Z)', valid: /\p{Lu}/u.test(form.password) },
-  { label: 'Có chữ thường (a–z)', valid: /\p{Ll}/u.test(form.password) },
-  { label: 'Có số (0–9)', valid: /\p{Nd}/u.test(form.password) },
-  { label: 'Có ký tự đặc biệt (ví dụ: ! @ # $)', valid: /[\p{P}\p{S}]/u.test(form.password) },
-]);
+const rules = computed(() => passwordRules(form.password));
 const confirmationMatches = computed(() => form.password_confirmation !== '' && form.password === form.password_confirmation);
 
 function releasePreview() {
@@ -38,26 +33,16 @@ function selectAvatar(event) {
   avatar.value = null;
   const file = event.target.files?.[0];
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) errors.value.avatar = 'Avatar không vượt quá 2MB.';
-  else if (!/\.(jpe?g|png|gif)$/i.test(file.name) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
-    errors.value.avatar = 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.';
-  } else {
+  const problem = avatarError(file);
+  if (problem) errors.value.avatar = problem;
+  else {
     avatar.value = file;
     avatarPreview.value = URL.createObjectURL(file);
   }
   if (errors.value.avatar) event.target.value = '';
 }
 function validateForm() {
-  const next = {};
-  const name = form.name.trim();
-  const email = form.email.trim();
-  if (!name) next.name = 'Hãy nhập họ và tên.';
-  else if (Array.from(name).length > 100 || /\p{C}/u.test(name)) next.name = 'Họ và tên không quá 100 ký tự và không chứa ký tự điều khiển.';
-  if (!email) next.email = 'Hãy nhập email.';
-  else if (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = 'Email phải đúng định dạng và không quá 100 ký tự.';
-  if (!form.password) next.password = 'Hãy nhập mật khẩu.';
-  else if (rules.value.some(rule => !rule.valid)) next.password = 'Mật khẩu phải đủ 8–32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
-  else if (new TextEncoder().encode(form.password).length > 72 || /\p{C}/u.test(form.password)) next.password = 'Mật khẩu tối đa 72 byte và không chứa ký tự điều khiển.';
+  const next = readerErrors(form);
   if (!form.password_confirmation) next.password_confirmation = 'Hãy nhập lại mật khẩu.';
   else if (!confirmationMatches.value) next.password_confirmation = 'Mật khẩu nhập lại không khớp.';
   if (errors.value.avatar) next.avatar = errors.value.avatar;
@@ -128,7 +113,7 @@ async function submit() {
       <p v-if="message" class="alert alert-error" role="alert">{{ message }}</p>
       <form v-if="step < 3" ref="formElement" novalidate :aria-busy="submitting" @submit.prevent="submit">
         <fieldset :disabled="submitting">
-          <template v-if="step === 1">
+          <div v-show="step === 1">
             <div class="field-group">
               <label class="field-label" for="register-name">Họ và tên <span class="req">*</span></label>
               <input id="register-name" v-model="form.name" name="name" class="input" autocomplete="name" maxlength="100" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : undefined" placeholder="Nhập họ và tên" />
@@ -162,8 +147,8 @@ async function submit() {
               <span v-else id="avatar-hint" class="field-hint">JPG, PNG hoặc GIF · Tối đa 2MB.</span>
               <img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Xem trước ảnh đại diện" />
             </div>
-          </template>
-          <template v-else>
+          </div>
+          <template v-if="step === 2">
             <p class="page-subtitle">Kiểm tra thông tin trước khi tạo tài khoản.</p>
             <dl class="confirmation"><dt>Họ và tên</dt><dd>{{ form.name }}</dd><dt>Email</dt><dd>{{ form.email }}</dd><dt>Mật khẩu</dt><dd>•••••••• <span class="field-hint">Đáp ứng các điều kiện bảo mật</span></dd><dt>Nhập lại mật khẩu</dt><dd>••••••••</dd><dt>Ảnh đại diện</dt><dd><img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Ảnh đại diện đã chọn" /><span v-else>Dùng ảnh mặc định</span></dd></dl>
             <p class="alert alert-info">Sau khi đăng ký, hãy mở email kích hoạt trong vòng 24 giờ để có thể đăng nhập.</p>

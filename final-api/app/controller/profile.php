@@ -12,8 +12,7 @@ auth_require_csrf();
 if(!in_array($_GET['action']??'',['','update','change_password'],true)) throw new ApiException(400,'Thao tác không hợp lệ.');
 if(($_GET['action']??'')==='change_password') {
     $input=read_json_body();
-    // Dùng cùng chính sách mật khẩu mạnh; email/name chỉ là dữ liệu đã xác thực từ session.
-    $values=validate_registration($input+['email'=>$user['email'],'name'=>$user['name']]);
+    $values=validate_registration(['email'=>$user['email'],'name'=>$user['name']]+$input);
     $current=$input['current_password']??'';
     if(!is_string($current)||$current==='') throw new ApiException(422,'Vui lòng nhập mật khẩu hiện tại.',['current_password'=>'Hãy nhập mật khẩu hiện tại.']);
     $model->changePassword($user['id'],$current,$values['password']);

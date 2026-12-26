@@ -38,9 +38,8 @@ function validate_registration(array $input): array
     if (!isset($errors['password'])) {
         if (mb_strlen($password) < 8 || mb_strlen($password) > 32 || strlen($password) > 72 || preg_match('/\p{C}/u', $password)) {
             $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự, tối đa 72 byte và không chứa ký tự điều khiển.';
-        } elseif (!preg_match('/\p{Lu}/u', $password) || !preg_match('/\p{Ll}/u', $password)
-            || !preg_match('/\p{Nd}/u', $password) || !preg_match('/[\p{P}\p{S}]/u', $password)) {
-            $errors['password'] = 'Mật khẩu phải có chữ hoa, chữ thường, số và ký tự đặc biệt.';
+        } elseif (!preg_match('/\p{L}/u', $password) || !preg_match('/\p{Nd}/u', $password)) {
+            $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
         }
     }
     if (!isset($errors['password_confirmation']) && $values['password_confirmation'] !== $password) {
