@@ -22,14 +22,30 @@ import { RouterLink } from 'vue-router';
         <strong>Thể loại · Đăng ký</strong>
         <span>Thêm thể loại mới (3 bước xác nhận)</span>
       </RouterLink>
+      <RouterLink class="home-tile" to="/admin/books">
+        <strong>Kho sách</strong>
+        <span>Tìm sách và xem số cuốn còn có thể cho mượn</span>
+      </RouterLink>
+      <RouterLink class="home-tile" to="/admin/books/new">
+        <strong>Thêm sách</strong>
+        <span>Nhập thông tin đầu sách mới vào kho</span>
+      </RouterLink>
+      <RouterLink class="home-tile" to="/admin/users">
+        <strong>Bạn đọc</strong>
+        <span>Quản lý tài khoản và cấp lại mật khẩu</span>
+      </RouterLink>
+      <RouterLink class="home-tile" to="/admin/loans/borrow">
+        <strong>Lập phiếu mượn</strong>
+        <span>Chọn bạn đọc, sách và hạn trả</span>
+      </RouterLink>
+      <RouterLink class="home-tile" to="/admin/loans">
+        <strong>Sổ cái mượn – trả</strong>
+        <span>Theo dõi phiếu mượn, nhận trả và gia hạn</span>
+      </RouterLink>
       <RouterLink class="home-tile" to="/admin/history">
         <strong>Lịch sử mượn</strong>
-        <span>Tra cứu theo sách hoặc bạn đọc · Đang được bổ sung</span>
+        <span>Tra cứu theo sách hoặc bạn đọc</span>
       </RouterLink>
-      <RouterLink class="home-tile" to="/admin/users"><strong>Người dùng · Bạn đọc</strong><span>Tìm kiếm, thêm mới, khóa/mở khóa và cấp lại mật khẩu</span></RouterLink>
-      <div v-for="item in ['Sách', 'Mượn / trả']" :key="item" class="home-tile" aria-disabled="true">
-        <strong>{{ item }}</strong><span>Sẽ có trong phiên bản tiếp theo · T4</span>
-      </div>
     </div>
   </section>
 </template>
