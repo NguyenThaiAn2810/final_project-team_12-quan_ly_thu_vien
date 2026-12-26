@@ -1,5 +1,7 @@
 # Báo cáo triển khai toàn bộ phần A — Team 12
 
+> Kết quả lịch sử. Xem [đợt T5 ngày 26/12/2026](t5-integration-report.md) để biết phiên bản, điều kiện mật khẩu, các ca đã chạy và phần còn chờ tích hợp.
+
 ## Hồi quy sau hợp nhất main mới
 
 Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).

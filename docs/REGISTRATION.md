@@ -1,10 +1,10 @@
 # Đăng ký bạn đọc và kích hoạt email
 
-> Nghiệm thu cập nhật: [acceptance-report.md](member-a/acceptance-report.md). Browser/Apache/PHP8.6/Scheduler đã đạt; SMTP Gmail hiện bị từ chối xác thực và chưa xác nhận inbox. Các số liệu bên dưới là lịch sử đợt đăng ký ban đầu.
+> [Kiểm thử T5](member-a/t5-integration-report.md) dùng Mailpit. Các lần thử SMTP bên ngoài được lưu riêng trong [báo cáo lịch sử](member-a/acceptance-report.md).
 
 > Bổ sung: API ghi dữ liệu hiện yêu cầu CSRF token; `services/api.js` tự lấy/gửi token. Chạy `php database/migrate-member-a.php` trước khi dùng bản mới. Xem [bàn giao toàn bộ A](member-a/handover.md).
 
-Bổ sung theo yêu cầu mới của người dùng sau mốc T2: không chỉ có đăng nhập, có cả đăng ký và mật khẩu mạnh. Không sửa schema, tài khoản mẫu, nghiệp vụ B/C hoặc tự đăng ký Admin.
+Chỉ bạn đọc được tự đăng ký. Tài khoản thủ thư do nhóm chuẩn bị trong cơ sở dữ liệu.
 
 ## Sử dụng
 
@@ -18,11 +18,9 @@ Bổ sung theo yêu cầu mới của người dùng sau mốc T2: không chỉ 
 
 ## Điều kiện mật khẩu
 
-Vue và PHP đều kiểm tra: **8–32 ký tự**, có chữ hoa, chữ thường, số và ký tự đặc biệt (ví dụ `! @ # $`). Có checklist cập nhật khi gõ, hiện/ẩn mật khẩu và báo nhập lại không khớp.
+No9, No14 và No16 dùng cùng quy tắc của đề No4. Mật khẩu mới có **8–32 ký tự, ít nhất một chữ cái và một chữ số**. Bản trước yêu cầu thêm cả chữ hoa, chữ thường và ký tự đặc biệt. Tiêu chí T5 thay thế quy tắc đó. Nên chọn mật khẩu dài và riêng cho từng tài khoản.
 
-Hỗ trợ các nhóm chữ/số Unicode tương ứng; khoảng trắng không được tính là ký tự đặc biệt. Không trim mật khẩu. Từ chối ký tự điều khiển và mật khẩu trên 72 byte để tránh giới hạn đầu vào của bcrypt. Chỉ lưu `password_hash()`, không lưu/hiển thị mật khẩu gốc hoặc gửi mật khẩu qua email.
-
-Quy tắc mạnh áp dụng cho **đăng ký mới**. Login giữ tương thích tài khoản seed (`admin001 / Admin123`, bạn đọc mẫu `/ User1234`), không bắt người dùng mẫu đổi mật khẩu trước khi demo.
+Vue và PHP hỗ trợ chữ và số Unicode, giữ khoảng trắng, từ chối ký tự điều khiển và chuỗi trên 72 byte theo giới hạn bcrypt của dự án. PHP dùng `password_hash()` và `password_verify()`. Đăng nhập giữ tương thích với seed. Email kích hoạt không chứa mật khẩu. Chỉ luồng thủ thư xác nhận yêu cầu reset gửi mật khẩu mới 10 ký tự gồm chữ hoa, chữ thường và số.
 
 ## API
 

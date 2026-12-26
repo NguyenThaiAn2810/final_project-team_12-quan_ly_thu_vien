@@ -1,5 +1,7 @@
 # Bàn giao A cho B/C
 
+> Bản bàn giao hiện tại nằm trong [báo cáo T5](t5-integration-report.md) và [review C](review-member-c.md). Các kết quả về main, Apache, Gmail và Scheduler bên dưới là lịch sử.
+
 ## Hồi quy sau hợp nhất main mới
 
 Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
@@ -54,19 +56,19 @@ Tất cả prefix `/app/controller/`, chuẩn success/code/message/data/errors. 
 
 `src/components/ReaderFields.vue` nhận `form`, `errors`, phát event avatar; trường snake_case khớp DB. `common/reader.php::validate_reader()` kiểm tra trường thêm mới; B cần điều chỉnh policy optional password/avatar khi sửa, không dùng nguyên điều kiện bắt buộc của thêm mới. `store_reader_avatar`, `validate_registration_avatar`, `delete_registration_avatar` dùng chung cho upload/cleanup. Trường description bắt buộc khi thêm, tối đa1000; mã ASCII tối đa10.
 
-No10 chưa có backend/view/route ở remote B; UI A hiển thị Sửa · Chờ tích hợp. Không viết endpoint sửa user dưới quyền Admin để tránh trùng phần B. Khi B ghép route thì nối nút Sửa sang route chính thức.
+No10 có trên `f362a1c`, chưa ở nhánh A. Khi đã tích hợp component và API của B, thay dòng chờ bằng RouterLink tới `/admin/users/:id/edit`. Xem các lỗi No10 trong báo cáo T5 trước khi bật.
 
 ## C tích hợp
 
 `require_admin()`/`require_user()` xác minh DB mỗi request; gọi `auth_require_csrf()` sau kiểm tra quyền trước thao tác ghi. Không vô hiệu hóa guard để demo. Users.id/type/user_code/status được giữ đúng schema; bổ sung auth_version không làm thay FK.
 
-Giữ `/admin/history` cho C; ledger_history.php và nghiệp vụ view vẫn chưa có. Tra cứu sách thuộc B, sách của tôi và tổng quan thuộc C. Không tạo số liệu giả hoặc link mới tới trang chưa triển khai.
+No13 đã có `/admin/history` và `ledger_history.php`. B phụ trách tra cứu, C phụ trách sách của tôi và tổng quan. Chỉ nối menu sau khi có route, component và API thực tế.
 
 ## Dữ liệu và runtime
 
 Không commit db.local.php, mail.local.php, .runtime, node_modules, dist, avatar upload và log. Không copy credential của máy này sang máy khác. Mailpit chỉ loopback:8025; thư không đi Gmail nếu SMTP cấu hình vẫn local. Config B cũ tại .runtime/db.local.before-a.php được giữ nguyên, không mất dữ liệu B.
 
-Migration auth_version khiến phiên User cũ cần login lại; reset/đổi password và khóa/mở tài khoản tăng phiên bản. Hồ sơ chỉ nhận id từ session. Mật khẩu mới áp dụng policy mạnh theo yêu cầu người dùng; seed login giữ tương thích.
+Migration auth_version khiến phiên User cũ cần login lại; reset/đổi password và khóa/mở tài khoản tăng phiên bản. Hồ sơ chỉ nhận id từ session. Quy tắc T5 nằm trong [đăng ký](../REGISTRATION.md).
 
 Task Scheduler fixture đã chạy và gỡ; không để lại task định kỳ. Chỉ bật --apply định kỳ sau khi có quyết định của nhóm và đủ nghiệm thu BB; dry-run sẵn có.
 

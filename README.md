@@ -2,6 +2,10 @@
 
 Dự án gồm API PHP (`final-api`), giao diện Vue 3 (`final-frontend`) và MySQL (`database/`).
 
+## Nghiệm thu T5 ngày 26/12/2026
+
+Xem [bảng 18 màn hình, kết quả và kịch bản demo](docs/member-a/t5-integration-report.md), [review mượn trả](docs/member-a/review-member-c.md) và [cách chạy thử trên Windows](docs/member-a/windows-setup.md). PR #4 vẫn là Draft. No10, No17, No18 và tổng quan nằm trên nhánh riêng. Đọc kết quả theo SHA trước khi demo.
+
 ## Tích hợp T5 qua Dev
 
 1. Tạo nhánh tính năng từ `origin/Dev` sau khi chạy `git fetch origin`. Ví dụ: `git switch --no-track -c feat/a-ten-chuc-nang origin/Dev`. Nếu đã có nhánh, đối chiếu thay đổi với Dev trước khi ghép.
@@ -21,7 +25,7 @@ Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-q
 - Nghiệm thu blocker bằng Edge/Playwright, Apache, PHP8.6 và Scheduler: [docs/member-a/acceptance-report.md](docs/member-a/acceptance-report.md)
 - Bàn giao toàn bộ phần A (No1/8/9/14/15/16): [docs/member-a/implementation-report.md](docs/member-a/implementation-report.md)
 - Chạy Windows và migration bắt buộc: [docs/member-a/windows-setup.md](docs/member-a/windows-setup.md)
-- Đăng ký bạn đọc, mật khẩu mạnh và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)
+- Đăng ký bạn đọc, quy tắc mật khẩu và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)
 - Bảng phân công & quy định mốc nộp: [assigne_list.md](assigne_list.md)
 - Đặc tả chức năng No4: [No4_quan_ly_thu_vien.md](No4_quan_ly_thu_vien.md)
 - Quy ước DB, API & Git (T2): [docs/CONVENTIONS.md](docs/CONVENTIONS.md)
@@ -64,8 +68,8 @@ Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-q
 
 Chỉ chạy hai lệnh dưới đây trên cơ sở dữ liệu mới. Với cơ sở dữ liệu đã có dữ liệu, hãy sao lưu và làm theo [hướng dẫn migration phần A](docs/member-a/windows-setup.md).
 ```powershell
-mysql -u root -p --default-character-set=utf8mb4 < database/schema.sql
-mysql -u root -p --default-character-set=utf8mb4 < database/seed.sql
+mysql -u root -p --default-character-set=utf8mb4 --execute="source database/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 --execute="source database/seed.sql"
 ```
 
 *(Nếu MySQL cục bộ khác cấu hình mặc định `127.0.0.1:3306 / root / mật khẩu rỗng`, copy `final-api/app/common/db.local.php.example` thành `final-api/app/common/db.local.php` và chỉnh lại).*
@@ -79,7 +83,7 @@ php -S 127.0.0.1:8000
 ### 3. Chạy Frontend (`final-frontend`)
 ```powershell
 cd final-frontend
-npm install
+npm ci
 npm run dev
 ```
 

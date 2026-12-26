@@ -1,6 +1,6 @@
 # Quy ước dự án · No4 Quản lý thư viện
 
-> Bổ sung phần A sau T2: xem [handover](member-a/handover.md). Cơ sở dữ liệu đã có migration `users.auth_version`; client phải lấy `GET auth.php?action=csrf` và gửi `X-CSRF-Token` cho POST/DELETE của auth, readers, profile, categories. `services/api.js` tự xử lý cho Vue; không đổi đường dẫn/contract nghiệp vụ B/C.
+> Khi tích hợp T5, chạy migration `users.auth_version` trước. `services/api.js` lấy `GET auth.php?action=csrf` và gửi `X-CSRF-Token` cùng cookie cho POST, PUT và DELETE. Với 403 có `errors.csrf`, giữ biểu mẫu để người dùng thử lại. Xem [bàn giao A](member-a/handover.md) và [đối chiếu các nhánh](member-a/t5-integration-report.md).
 
 Các mục về CSDL, API và phân công file ghi lại phạm vi T2 theo [bảng phân công](../assigne_list.md). Mục 3.2 áp dụng cho các thay đổi tích hợp từ T5.
 
