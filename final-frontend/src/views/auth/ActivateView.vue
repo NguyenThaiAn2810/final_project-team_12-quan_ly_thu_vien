@@ -19,7 +19,7 @@ async function activate() {
     status.value = 'success';
     message.value = response.message;
   } catch (err) {
-    status.value = err.status === 0 || err.status >= 500 ? 'retry' : 'invalid';
+    status.value = err.errors?.csrf || err.status === 0 || err.status >= 500 ? 'retry' : 'invalid';
     message.value = err.status >= 500 ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại.' : err.message;
   } finally {
     submitting.value = false;

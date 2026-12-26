@@ -5,11 +5,7 @@ class AuthModel
 {
     public function __construct(private PDO $connection) {}
 
-    /**
-     * Authenticate an account. When an account type is supplied, only the
-     * matching table is queried. The legacy `login` form remains supported so
-     * existing clients can let the server detect the account from the value.
-     */
+    // Loại tài khoản chỉ giới hạn vai trò, không thay đổi thứ tự tra cứu.
     public function authenticate(string $login, string $password, ?string $accountType = null): array
     {
         $invalid = 'Tài khoản hoặc mật khẩu không đúng.';
@@ -17,34 +13,15 @@ class AuthModel
             throw new ApiException(422, 'Loại tài khoản không hợp lệ.', ['account_type' => 'Chọn admin hoặc user.']);
         }
 
-        // Explicit user login (email) never falls back to an admin account.
-        if ($accountType === 'user') {
-            return $this->authenticateUser($login, $password, $invalid);
-        }
-
-        // Explicit admin login (login_id), or the legacy auto-detected form.
-        if ($accountType === 'admin') {
-            return $this->authenticateAdmin($login, $password, $invalid);
-        }
-
-        // Preserve the original generic contract: a matching user email wins
-        // before trying the admin table, including for non-email test values.
         $stmt = $this->connection->prepare('SELECT id, email, name, type, user_code, avatar, password, status, auth_version FROM users WHERE email = :login LIMIT 1');
         $stmt->execute(['login' => $login]);
         $user = $stmt->fetch();
         if ($user !== false) {
+            if ($accountType === 'admin') throw new ApiException(401, $invalid);
             return $this->finishUser($user, $password, $invalid);
         }
+        if ($accountType === 'user') throw new ApiException(401, $invalid);
         return $this->authenticateAdmin($login, $password, $invalid);
-    }
-
-    private function authenticateUser(string $email, string $password, string $invalid): array
-    {
-        $stmt = $this->connection->prepare('SELECT id, email, name, type, user_code, avatar, password, status, auth_version FROM users WHERE email = :login LIMIT 1');
-        $stmt->execute(['login' => $email]);
-        $user = $stmt->fetch();
-        if ($user === false) throw new ApiException(401, $invalid);
-        return $this->finishUser($user, $password, $invalid);
     }
 
     private function finishUser(array $user, string $password, string $invalid): array
