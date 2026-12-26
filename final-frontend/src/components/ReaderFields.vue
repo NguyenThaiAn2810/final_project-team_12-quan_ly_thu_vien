@@ -1,12 +1,109 @@
 <script setup>
-// Form No9 (A). B có thể dùng cùng trường name/type/user_code/email/password/description/avatar cho No10.
-defineProps({ form:{type:Object,required:true},errors:{type:Object,default:()=>({})} });
+import { computed } from 'vue';
+
+// Form dùng chung cho No9 (A) và No10 (B): name, type, user_code, email, password, description, avatar.
+const props = defineProps({
+  form: { type: Object, required: true },
+  errors: { type: Object, default: () => ({}) },
+  isEdit: { type: Boolean, default: false },
+  existingAvatar: { type: String, default: '' },
+});
+
 defineEmits(['avatar']);
-const fields=[['name','Họ và tên','text',100],['user_code','Mã SV / GV','text',10],['email','Email','email',100],['password','Mật khẩu ban đầu','password',32]];
+
+const fields = computed(() => [
+  ['name', 'Họ và tên', 'text', true],
+  ['user_code', 'Mã SV / GV', 'text', true],
+  ['email', 'Email', 'email', true],
+  ['password', props.isEdit ? 'Mật khẩu mới' : 'Mật khẩu ban đầu', 'password', !props.isEdit],
+]);
+
+const existingAvatarUrl = computed(() => {
+  if (!props.existingAvatar) return '';
+  return `/web/avatar/${encodeURIComponent(props.existingAvatar)}`;
+});
 </script>
+
 <template>
-  <div v-for="[key,label,type,max] in fields" :key="key" class="field-group"><label class="field-label" :for="'reader-'+key">{{ label }} *</label><input :id="'reader-'+key" v-model="form[key]" class="input" :type="type" :maxlength="max" :autocomplete="key==='password'?'new-password':'off'" :aria-invalid="!!errors[key]" :aria-describedby="'reader-error-'+key" /><span :id="'reader-error-'+key" class="field-error">{{ errors[key] }}</span><span v-if="key==='password'" class="field-hint">8–32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</span></div>
-  <div class="field-group"><label for="reader-form-type" class="field-label">Phân loại *</label><select id="reader-form-type" v-model="form.type" class="select" :aria-invalid="!!errors.type"><option value="">Chọn phân loại</option><option value="1">Giáo viên</option><option value="2">Sinh viên</option></select><span class="field-error">{{ errors.type }}</span></div>
-  <div class="field-group"><label for="reader-description" class="field-label">Mô tả chi tiết *</label><textarea id="reader-description" v-model="form.description" class="input" style="height:100px;padding:10px" maxlength="1000" :aria-invalid="!!errors.description"></textarea><span class="field-error">{{ errors.description }}</span></div>
-  <div class="field-group"><label for="reader-avatar" class="field-label">Ảnh đại diện *</label><input id="reader-avatar" type="file" accept=".jpg,.jpeg,.png,.gif" :aria-invalid="!!errors.avatar" @change="$emit('avatar',$event.target.files?.[0]||null)" /><span class="field-hint">JPG, PNG hoặc GIF, tối đa 2MB.</span><span class="field-error">{{ errors.avatar }}</span></div>
+  <div v-for="[key, label, type, required] in fields" :key="key" class="field-group">
+    <label class="field-label" :for="'reader-' + key">
+      {{ label }} <span v-if="required" class="req">*</span>
+    </label>
+    <input
+      :id="'reader-' + key"
+      v-model="form[key]"
+      class="input"
+      :class="{ 'has-error': Boolean(errors[key]) }"
+      :type="type"
+      :autocomplete="key === 'password' ? 'new-password' : 'off'"
+      :aria-invalid="!!errors[key]"
+      :aria-describedby="'reader-error-' + key"
+    />
+    <span :id="'reader-error-' + key" class="field-error">{{ errors[key] }}</span>
+    <span v-if="key === 'user_code'" class="field-hint">
+      Chữ cái / chữ số tiếng Anh (ASCII), tối đa 10 ký tự.
+    </span>
+    <span v-if="key === 'password'" class="field-hint">
+      <template v-if="isEdit">Bỏ trống nếu giữ nguyên mật khẩu cũ. Từ 8 đến 32 ký tự, có cả chữ và số.</template>
+      <template v-else>8–32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</template>
+    </span>
+  </div>
+
+  <div class="field-group">
+    <label for="reader-form-type" class="field-label">Phân loại <span class="req">*</span></label>
+    <select
+      id="reader-form-type"
+      v-model="form.type"
+      class="select"
+      :class="{ 'has-error': Boolean(errors.type) }"
+      :aria-invalid="!!errors.type"
+    >
+      <option value="">Chọn phân loại</option>
+      <option value="1">Giáo viên</option>
+      <option value="2">Sinh viên</option>
+    </select>
+    <span class="field-error">{{ errors.type }}</span>
+  </div>
+
+  <div class="field-group">
+    <label for="reader-description" class="field-label">
+      Mô tả chi tiết <span class="req">*</span>
+    </label>
+    <textarea
+      id="reader-description"
+      v-model="form.description"
+      class="input"
+      :class="{ 'has-error': Boolean(errors.description) }"
+      style="height: 100px; padding: 10px"
+      :aria-invalid="!!errors.description"
+    ></textarea>
+    <span class="field-hint">Tối đa 1000 ký tự.</span>
+    <span class="field-error">{{ errors.description }}</span>
+  </div>
+
+  <div class="field-group">
+    <label for="reader-avatar" class="field-label">
+      Ảnh đại diện <span v-if="!isEdit" class="req">*</span>
+    </label>
+    <div v-if="isEdit && existingAvatarUrl" style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
+      <img
+        :src="existingAvatarUrl"
+        alt="Ảnh đại diện hiện tại"
+        style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border)"
+      />
+      <span class="field-hint">Ảnh hiện tại: {{ existingAvatar }}</span>
+    </div>
+    <input
+      id="reader-avatar"
+      type="file"
+      accept=".jpg,.jpeg,.png,.gif"
+      :aria-invalid="!!errors.avatar"
+      @change="$emit('avatar', $event.target.files?.[0] || null)"
+    />
+    <span class="field-hint">
+      JPG, PNG hoặc GIF, tối đa 2MB.
+      <template v-if="isEdit">Bỏ trống để giữ ảnh đại diện hiện tại.</template>
+    </span>
+    <span class="field-error">{{ errors.avatar }}</span>
+  </div>
 </template>

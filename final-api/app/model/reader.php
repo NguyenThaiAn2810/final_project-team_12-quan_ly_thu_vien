@@ -29,14 +29,45 @@ class ReaderModel
         return ['items'=>$stmt->fetchAll(), 'pagination'=>['page'=>$paging['page'],'per_page'=>$paging['per_page'],'total'=>$total,'total_pages'=>max(1,(int)ceil($total/$paging['per_page']))]];
     }
 
-    public function assertUnique(array $values): void
+    public function find(int $id): ?array
+    {
+        $stmt = $this->connection->prepare(
+            'SELECT id, type, name, user_code, avatar, description, email, status, last_login, created
+             FROM users
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return null;
+        }
+        $row['id'] = (int) $row['id'];
+        $row['type'] = (int) $row['type'];
+        $row['status'] = (int) $row['status'];
+        return $row;
+    }
+
+    public function assertUnique(array $values, ?int $excludeId = null): void
     {
         $errors = [];
-        foreach (['email'=>'Email đã được đăng ký.', 'user_code'=>'ID đã tồn tại.'] as $key=>$message) {
-            $stmt = $this->connection->prepare("SELECT id FROM users WHERE $key = :value LIMIT 1"); $stmt->execute(['value'=>$values[$key]]);
-            if ($stmt->fetch()) $errors[$key] = $message;
+        foreach (['email' => 'Email đã được đăng ký.', 'user_code' => 'ID đã tồn tại.'] as $key => $message) {
+            $sql = "SELECT id FROM users WHERE $key = :value";
+            $params = ['value' => $values[$key]];
+            if ($excludeId !== null) {
+                $sql .= ' AND id <> :exclude_id';
+                $params['exclude_id'] = $excludeId;
+            }
+            $sql .= ' LIMIT 1';
+            $stmt = $this->connection->prepare($sql);
+            $stmt->execute($params);
+            if ($stmt->fetch()) {
+                $errors[$key] = $message;
+            }
         }
-        if ($errors) throw new ApiException(422, 'Vui lòng kiểm tra thông tin bạn đọc.', $errors);
+        if ($errors) {
+            throw new ApiException(422, 'Vui lòng kiểm tra thông tin bạn đọc.', $errors);
+        }
     }
 
     public function create(array $values, array $avatar): void
@@ -51,6 +82,66 @@ class ReaderModel
             if ($error instanceof PDOException && $error->getCode()==='23000') throw new ApiException(422,'Email hoặc mã đã tồn tại.',['email'=>'Kiểm tra email và mã người dùng.']);
             throw $error;
         }
+    }
+
+    public function update(int $id, array $values, ?array $avatar): array
+    {
+        $newAvatar = null;
+        $this->connection->beginTransaction();
+        try {
+            $stmt = $this->connection->prepare('SELECT id, avatar FROM users WHERE id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $old = $stmt->fetch();
+            if (!$old) {
+                throw new ApiException(404, 'Không tìm thấy bạn đọc.');
+            }
+
+            $this->assertUnique($values, $id);
+            $newAvatar = store_reader_avatar($avatar);
+
+            $params = [
+                'name' => $values['name'],
+                'email' => $values['email'],
+                'type' => $values['type'],
+                'user_code' => $values['user_code'],
+                'description' => $values['description'],
+                'avatar' => $newAvatar ?? $old['avatar'],
+                'id' => $id,
+            ];
+
+            if (($values['password'] ?? null) !== null) {
+                $sql = 'UPDATE users
+                        SET name = :name, email = :email, type = :type, user_code = :user_code,
+                            description = :description, avatar = :avatar,
+                            password = :password, auth_version = auth_version + 1
+                        WHERE id = :id';
+                $params['password'] = password_hash((string) $values['password'], PASSWORD_DEFAULT);
+            } else {
+                $sql = 'UPDATE users
+                        SET name = :name, email = :email, type = :type, user_code = :user_code,
+                            description = :description, avatar = :avatar
+                        WHERE id = :id';
+            }
+
+            $updateStmt = $this->connection->prepare($sql);
+            $updateStmt->execute($params);
+            $this->connection->commit();
+        } catch (Throwable $error) {
+            if ($this->connection->inTransaction()) {
+                $this->connection->rollBack();
+            }
+            delete_registration_avatar($newAvatar);
+            if ($error instanceof PDOException && $error->getCode() === '23000') {
+                throw new ApiException(422, 'Email hoặc mã đã tồn tại.', ['email' => 'Kiểm tra email và mã người dùng.']);
+            }
+            throw $error;
+        }
+
+        if ($newAvatar !== null && !empty($old['avatar']) && $old['avatar'] !== $newAvatar) {
+            delete_registration_avatar((string) $old['avatar']);
+        }
+
+        return $this->find($id) ?? [];
     }
 
     public function changeStatus(int $id, bool $lock): void
