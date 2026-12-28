@@ -27,6 +27,13 @@ onBeforeUnmount(() => {
   form.password = '';
   form.password_confirmation = '';
 });
+const avatarInput = ref(null);
+function clearAvatar() {
+  delete errors.value.avatar;
+  releasePreview();
+  avatar.value = null;
+  avatarInput.value.value = '';
+}
 function selectAvatar(event) {
   delete errors.value.avatar;
   releasePreview();
@@ -88,7 +95,8 @@ async function submit() {
     }
   } catch (err) {
     errors.value = err.errors || {};
-    message.value = err.status >= 500 ? 'Chưa thể hoàn tất đăng ký hoặc gửi email kích hoạt. Vui lòng thử lại sau.' : err.message;
+    message.value = err.status === 503 ? 'Không gửi được email kích hoạt, vui lòng thử lại sau.'
+      : !err.status || err.status >= 500 ? 'Chưa thể hoàn tất đăng ký. Vui lòng thử lại sau.' : err.message;
     if (err.status === 422) { await changeStep(1); await focusFirstError(); }
   } finally { submitting.value = false; }
 }
@@ -115,13 +123,8 @@ async function submit() {
         <fieldset :disabled="submitting">
           <div v-show="step === 1">
             <div class="field-group">
-              <label class="field-label" for="register-name">Họ và tên <span class="req">*</span></label>
-              <input id="register-name" v-model="form.name" name="name" class="input" autocomplete="name" maxlength="100" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : undefined" placeholder="Nhập họ và tên" />
-              <span v-if="errors.name" id="name-error" class="field-error">{{ errors.name }}</span>
-            </div>
-            <div class="field-group">
               <label class="field-label" for="register-email">Email <span class="req">*</span></label>
-              <input id="register-email" v-model="form.email" name="email" class="input" type="email" autocomplete="email" maxlength="100" :aria-invalid="!!errors.email" :aria-describedby="errors.email ? 'email-error' : 'email-hint'" placeholder="ban@example.com" />
+              <input id="register-email" v-model="form.email" name="email" class="input" type="email" autocomplete="email" :aria-invalid="!!errors.email" :aria-describedby="errors.email ? 'email-error' : 'email-hint'" placeholder="ban@example.com" />
               <span v-if="errors.email" id="email-error" class="field-error">{{ errors.email }}</span>
               <span v-else id="email-hint" class="field-hint">Dùng để đăng nhập và nhận email kích hoạt tài khoản.</span>
             </div>
@@ -141,22 +144,34 @@ async function submit() {
               <span v-else-if="confirmationMatches" class="confirmation-ok">✓ Mật khẩu trùng khớp</span>
             </div>
             <div class="field-group">
+              <label class="field-label" for="register-name">Họ và tên <span class="req">*</span></label>
+              <input id="register-name" v-model="form.name" name="name" class="input" autocomplete="name" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : undefined" placeholder="Nhập họ và tên" />
+              <span v-if="errors.name" id="name-error" class="field-error">{{ errors.name }}</span>
+            </div>
+            <div class="field-group">
               <label class="field-label" for="register-avatar">Ảnh đại diện <span class="optional">(không bắt buộc)</span></label>
-              <input id="register-avatar" type="file" name="avatar" accept=".jpg,.jpeg,.png,.gif" :aria-invalid="!!errors.avatar" :aria-describedby="errors.avatar ? 'avatar-error' : 'avatar-hint'" @change="selectAvatar" />
+              <input id="register-avatar" ref="avatarInput" type="file" name="avatar" accept=".jpg,.jpeg,.png,.gif" :aria-invalid="!!errors.avatar" :aria-describedby="errors.avatar ? 'avatar-error' : 'avatar-hint'" @change="selectAvatar" />
               <span v-if="errors.avatar" id="avatar-error" class="field-error">{{ errors.avatar }}</span>
               <span v-else id="avatar-hint" class="field-hint">JPG, PNG hoặc GIF · Tối đa 2MB.</span>
               <img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Xem trước ảnh đại diện" />
+              <button v-if="avatar || errors.avatar" type="button" class="btn btn-sm" @click="clearAvatar">Bỏ ảnh</button>
             </div>
           </div>
           <template v-if="step === 2">
             <p class="page-subtitle">Kiểm tra thông tin trước khi tạo tài khoản.</p>
-            <dl class="confirmation"><dt>Họ và tên</dt><dd>{{ form.name }}</dd><dt>Email</dt><dd>{{ form.email }}</dd><dt>Mật khẩu</dt><dd>•••••••• <span class="field-hint">Đáp ứng các điều kiện bảo mật</span></dd><dt>Nhập lại mật khẩu</dt><dd>••••••••</dd><dt>Ảnh đại diện</dt><dd><img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Ảnh đại diện đã chọn" /><span v-else>Dùng ảnh mặc định</span></dd></dl>
+            <dl class="confirmation">
+              <dt>Email</dt><dd>{{ form.email }}</dd>
+              <dt>Mật khẩu</dt><dd>•••••••• <span class="field-hint">Đáp ứng các điều kiện bảo mật</span></dd>
+              <dt>Nhập lại mật khẩu</dt><dd>••••••••</dd>
+              <dt>Họ và tên</dt><dd>{{ form.name }}</dd>
+              <dt>Ảnh đại diện</dt><dd><img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Ảnh đại diện đã chọn" /><span v-else>Dùng ảnh mặc định</span></dd>
+            </dl>
             <p class="alert alert-info">Sau khi đăng ký, hãy mở email kích hoạt trong vòng 24 giờ để có thể đăng nhập.</p>
           </template>
           <div class="actions"><button v-if="step === 2" class="btn" type="button" @click="changeStep(1)">Sửa lại</button><button class="btn btn-primary submit" type="submit">{{ submitting ? 'Đang xử lý…' : step === 1 ? 'Xác nhận thông tin →' : 'Đăng ký tài khoản' }}</button></div>
         </fieldset>
       </form>
-      <div v-else class="complete" role="status"><span class="success-mark" aria-hidden="true">✓</span><p>Email kích hoạt đã được gửi tới <strong>{{ emailSent }}</strong>.</p><p>Kiểm tra hộp thư đến và thư rác. Liên kết có hiệu lực trong 24 giờ.</p><RouterLink class="btn btn-primary" to="/login">Đến trang đăng nhập</RouterLink></div>
+      <div v-else class="complete" role="status"><span class="success-mark" aria-hidden="true">✓</span><p>Email kích hoạt đã được gửi tới <strong>{{ emailSent }}</strong>.</p><p>Vui lòng bấm vào liên kết trong email trong vòng 24 giờ.</p><RouterLink class="btn btn-primary" to="/login">Đến trang đăng nhập</RouterLink></div>
       <p v-if="step < 3" class="login-prompt">Đã có tài khoản? <RouterLink to="/login">Đăng nhập</RouterLink></p>
     </div>
   </section>

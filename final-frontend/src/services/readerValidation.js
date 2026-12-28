@@ -9,11 +9,10 @@ export function passwordRules(value) {
 
 export function passwordError(value) {
   if (!value) return 'Hãy nhập mật khẩu.';
+  if (/\p{C}/u.test(value)) return 'Mật khẩu chứa ký tự không hợp lệ.';
   const length = Array.from(value).length;
-  if (length < 8 || length > 32 || new TextEncoder().encode(value).length > 72 || /\p{C}/u.test(value)) {
-    return 'Mật khẩu từ 8 đến 32 ký tự.';
-  }
-  if (passwordRules(value).some(rule => !rule.valid)) return 'Mật khẩu phải có cả chữ và số.';
+  if (length < 8 || length > 32) return 'Mật khẩu từ 8 đến 32 ký tự.';
+  if (!/\p{L}/u.test(value) || !/\p{Nd}/u.test(value)) return 'Mật khẩu phải có cả chữ và số.';
   return '';
 }
 
@@ -32,7 +31,7 @@ export function readerErrors(form) {
 }
 
 export function readerAdminErrors(form, { edit = false } = {}) {
-  const errors = { ...readerErrors(form) };
+  const errors = readerErrors(form);
   const type = String(form.type ?? '');
   const code = String(form.user_code ?? '').trim();
   const description = String(form.description ?? '').trim();
@@ -58,15 +57,8 @@ export function profilePasswordErrors(values) {
   const confirmation = String(values.password_confirmation ?? '');
 
   if (!current) errors.current_password = 'Hãy nhập mật khẩu hiện tại.';
-  if (!password) errors.password = 'Hãy nhập mật khẩu mới.';
-  else {
-    const length = Array.from(password).length;
-    if (length < 8 || length > 32 || new TextEncoder().encode(password).length > 72 || /\p{C}/u.test(password)) {
-      errors.password = 'Mật khẩu từ 8 đến 32 ký tự.';
-    } else if (!/\p{L}/u.test(password) || !/\p{Nd}/u.test(password)) {
-      errors.password = 'Mật khẩu phải có cả chữ và số.';
-    }
-  }
+  const problem = password ? passwordError(password) : 'Hãy nhập mật khẩu mới.';
+  if (problem) errors.password = problem;
   if (!errors.password && current && password === current) {
     errors.password = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
   }
@@ -77,7 +69,8 @@ export function profilePasswordErrors(values) {
 
 export function avatarError(file) {
   if (file.size > 2 * 1024 * 1024) return 'Avatar không vượt quá 2MB.';
-  if (!/\.(jpe?g|png|gif)$/i.test(file.name) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
+  // Một số trình duyệt không biết MIME; PHP kiểm tra nội dung bằng fileinfo.
+  if (!/\.(jpe?g|png|gif)$/i.test(file.name) || (file.type && !['image/jpeg', 'image/png', 'image/gif'].includes(file.type))) {
     return 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.';
   }
   return '';

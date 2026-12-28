@@ -2,6 +2,9 @@
 declare(strict_types=1);
 require_once __DIR__.'/../common/auth.php';
 require_once __DIR__.'/common.php';
+require_once __DIR__.'/../common/reader.php';
+require_once __DIR__.'/../model/reader.php';
+
 function validate_profile_password(array $input): array
 {
     $current = $input['current_password'] ?? '';
@@ -14,14 +17,8 @@ function validate_profile_password(array $input): array
     }
     if (!is_string($password) || $password === '') {
         $errors['password'] = 'Hãy nhập mật khẩu mới.';
-    } elseif (!mb_check_encoding($password, 'UTF-8')
-        || mb_strlen($password, 'UTF-8') < 8
-        || mb_strlen($password, 'UTF-8') > 32
-        || strlen($password) > 72
-        || preg_match('/\p{C}/u', $password)) {
-        $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
-    } elseif (!preg_match('/\p{L}/u', $password) || !preg_match('/\p{Nd}/u', $password)) {
-        $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
+    } elseif (($problem = reader_password_error($password)) !== null) {
+        $errors['password'] = $problem;
     }
     if (!is_string($confirmation) || $confirmation === '') {
         $errors['password_confirmation'] = 'Hãy nhập lại mật khẩu mới.';
@@ -34,8 +31,7 @@ function validate_profile_password(array $input): array
     }
     return ['current_password' => $current, 'password' => $password];
 }
-require_once __DIR__.'/../common/reader.php';
-require_once __DIR__.'/../model/reader.php';
+
 api_init();
 $method=require_method(['GET','POST']); $user=require_user();
 $model=new ReaderModel(db());

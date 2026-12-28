@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router';
 import { authState, login } from '@/stores/auth';
 const router = useRouter();
 const route = useRoute();
@@ -8,6 +8,7 @@ const form = reactive({ account_type: 'auto', login: '', password: '' });
 const errors = ref({});
 const message = ref('');
 const submitting = ref(false);
+onBeforeRouteLeave(() => !submitting.value);
 const visible = ref(false);
 const identifierLabel = computed(() => form.account_type === 'admin' ? 'Mã đăng nhập thủ thư' : form.account_type === 'user' ? 'Email bạn đọc' : 'Email hoặc mã đăng nhập');
 const identifierPlaceholder = computed(() => form.account_type === 'admin' ? 'Ví dụ: admin001' : form.account_type === 'user' ? 'Ví dụ: gv.lan@library.edu.vn' : 'Email hoặc mã đăng nhập');
@@ -24,10 +25,11 @@ async function submit() {
     else payload.login = form.login.trim();
     const account = await login(payload);
     form.password = '';
+    submitting.value = false;
     await router.replace(account.role === 'admin' ? '/admin' : '/user');
   } catch (err) {
     errors.value = err.errors || {};
-    message.value = err.status >= 500 ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.' : err.message;
+    message.value = !err.status || err.status >= 500 ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.' : err.message;
   } finally { submitting.value = false; }
 }
 </script>

@@ -44,7 +44,7 @@ async function handleLogout() {
     menuOpen.value = false;
     await router.replace('/login');
   } catch (err) {
-    logoutError.value = err.message || 'Chưa thể đăng xuất. Vui lòng thử lại.';
+    logoutError.value = !err.status || err.status >= 500 ? 'Chưa thể đăng xuất. Vui lòng thử lại.' : err.message;
   } finally {
     loggingOut.value = false;
   }

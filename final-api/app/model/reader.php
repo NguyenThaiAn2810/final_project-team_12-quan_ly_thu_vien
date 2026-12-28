@@ -16,8 +16,9 @@ class ReaderModel
         }
         $keyword = search_keyword($query);
         if ($keyword !== '') {
-            $clauses[] = '(name LIKE :q1 OR email LIKE :q2 OR user_code LIKE :q3 OR description LIKE :q4)';
-            for ($i=1; $i<=4; $i++) $params['q'.$i] = '%'.$keyword.'%';
+            $clauses[] = "(name LIKE :q1 ESCAPE '!' OR email LIKE :q2 ESCAPE '!' OR user_code LIKE :q3 ESCAPE '!' OR description LIKE :q4 ESCAPE '!')";
+            $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            for ($i=1; $i<=4; $i++) $params['q'.$i] = $pattern;
         }
         $paging = pagination_params(array_merge(['per_page'=>10], $query));
         if (!in_array($paging['per_page'], [10,20], true)) throw new ApiException(422, 'Chỉ hỗ trợ 10 hoặc 20 dòng/trang.');
@@ -76,10 +77,12 @@ class ReaderModel
         $name = store_reader_avatar($avatar);
         try {
             $stmt = $this->connection->prepare('INSERT INTO users (name,email,type,user_code,description,password,avatar,status) VALUES (:name,:email,:type,:user_code,:description,:password,:avatar,1)');
-            $stmt->execute(['name'=>$values['name'],'email'=>$values['email'],'type'=>$values['type'],'user_code'=>$values['user_code'], 'description'=>$values['description'],'password'=>password_hash($values['password'], PASSWORD_DEFAULT),'avatar'=>$name]);
+            $stmt->execute(['name'=>$values['name'],'email'=>$values['email'],'type'=>$values['type'],'user_code'=>$values['user_code'], 'description'=>$values['description'],'password'=>password_hash($values['password'], PASSWORD_ARGON2ID),'avatar'=>$name]);
         } catch (Throwable $error) {
             delete_registration_avatar($name);
-            if ($error instanceof PDOException && $error->getCode()==='23000') throw new ApiException(422,'Email hoặc mã đã tồn tại.',['email'=>'Kiểm tra email và mã người dùng.']);
+            if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
+                $this->assertUnique($values);
+            }
             throw $error;
         }
     }
@@ -115,7 +118,7 @@ class ReaderModel
                             description = :description, avatar = :avatar,
                             password = :password, auth_version = auth_version + 1
                         WHERE id = :id';
-                $params['password'] = password_hash((string) $values['password'], PASSWORD_DEFAULT);
+                $params['password'] = password_hash($values['password'], PASSWORD_ARGON2ID);
             } else {
                 $sql = 'UPDATE users
                         SET name = :name, email = :email, type = :type, user_code = :user_code,
@@ -190,7 +193,7 @@ class ReaderModel
         try {
             $stmt=$this->connection->prepare('SELECT name,email FROM users WHERE id=? AND reset_requested=1 AND status=1 FOR UPDATE'); $stmt->execute([$id]); $user=$stmt->fetch();
             if (!$user) throw new ApiException(409,'Yêu cầu đã được xử lý hoặc tài khoản không hoạt động.');
-            $stmt=$this->connection->prepare('UPDATE users SET password=?,auth_version=auth_version+1,reset_requested=0,reset_requested_at=NULL WHERE id=? AND reset_requested=1'); $stmt->execute([password_hash($password,PASSWORD_DEFAULT),$id]);
+            $stmt=$this->connection->prepare('UPDATE users SET password=?,auth_version=auth_version+1,reset_requested=0,reset_requested_at=NULL WHERE id=? AND reset_requested=1'); $stmt->execute([password_hash($password,PASSWORD_ARGON2ID),$id]);
             try { send_reset_email($user['email'],$user['name'],$password); }
             catch(Throwable $error) { error_log('Không gửi được email reset: '.get_class($error)); throw new ApiException(503,'Không gửi được email, vui lòng thử lại.'); }
             $this->connection->commit();
@@ -225,10 +228,10 @@ class ReaderModel
             $stmt=$this->connection->prepare('SELECT password,auth_version FROM users WHERE id=? AND status=1 FOR UPDATE'); $stmt->execute([$id]); $row=$stmt->fetch();
             if(!$row) throw new ApiException(401,'Phiên không còn hợp lệ.');
             $hash=$row['password'];
-            if(!password_verify($current,$hash)) throw new ApiException(422,'Vui lòng kiểm tra mật khẩu.',['current_password'=>'Mật khẩu hiện tại không đúng.']);
-            if(password_verify($password,$hash)) throw new ApiException(422,'Vui lòng chọn mật khẩu mới.',['password'=>'Mật khẩu mới phải khác mật khẩu hiện tại.']);
+            if(!verify_reader_password($current,$hash)) throw new ApiException(422,'Vui lòng kiểm tra mật khẩu.',['current_password'=>'Mật khẩu hiện tại không đúng.']);
+            if(verify_reader_password($password,$hash)) throw new ApiException(422,'Vui lòng chọn mật khẩu mới.',['password'=>'Mật khẩu mới phải khác mật khẩu hiện tại.']);
             if(!session_regenerate_id(true)) throw new ApiException(500,'Không thể cập nhật phiên.');
-            $stmt=$this->connection->prepare('UPDATE users SET password=?,auth_version=auth_version+1 WHERE id=?'); $stmt->execute([password_hash($password,PASSWORD_DEFAULT),$id]); $this->connection->commit();
+            $stmt=$this->connection->prepare('UPDATE users SET password=?,auth_version=auth_version+1 WHERE id=?'); $stmt->execute([password_hash($password,PASSWORD_ARGON2ID),$id]); $this->connection->commit();
             $_SESSION['user_auth_version']=(int)$row['auth_version']+1;
             $_SESSION['csrf_token']=bin2hex(random_bytes(32));
         } catch(Throwable $error) { if($this->connection->inTransaction()) $this->connection->rollBack(); throw $error; }

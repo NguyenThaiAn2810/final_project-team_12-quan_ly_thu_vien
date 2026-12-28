@@ -10,6 +10,8 @@ const status = ref(validToken ? 'ready' : 'invalid');
 const message = ref(validToken ? 'Xác nhận để kích hoạt tài khoản bạn đọc của bạn.' : 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.');
 const submitting = ref(false);
 const canActivate = computed(() => validToken && ['ready', 'retry'].includes(status.value));
+
+// Trình quét email mở liên kết không được sử dụng token thay bạn đọc.
 async function activate() {
   if (submitting.value || !canActivate.value) return;
   submitting.value = true;
@@ -20,11 +22,12 @@ async function activate() {
     message.value = response.message;
   } catch (err) {
     status.value = err.errors?.csrf || err.status === 0 || err.status >= 500 ? 'retry' : 'invalid';
-    message.value = err.status >= 500 ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại.' : err.message;
+    message.value = status.value === 'retry' ? 'Chưa thể kích hoạt tài khoản. Vui lòng thử lại.' : err.message;
   } finally {
     submitting.value = false;
-    // Giữ URL cho phép F5 trước khi xác nhận; xóa token sau kết quả cuối cùng.
-    if (['success', 'invalid'].includes(status.value)) await router.replace({ path: '/activate', query: {} });
+    if (status.value !== 'retry' && route.name === 'activate' && route.query.token === token) {
+      await router.replace({ name: 'activate' });
+    }
   }
 }
 </script>

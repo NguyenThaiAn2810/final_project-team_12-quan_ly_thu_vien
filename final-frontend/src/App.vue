@@ -6,10 +6,10 @@ import { authState, fetchCurrentAccount } from '@/stores/auth';
 const route = useRoute();
 const router = useRouter();
 async function recheck() {
-  if (route.meta.role) {
+  if (route.meta.role || authState.account) {
     try {
       await fetchCurrentAccount({ force: true });
-      if (authState.account?.role !== route.meta.role) {
+      if (!authState.account || (route.meta.role && authState.account.role !== route.meta.role)) {
         await router.replace({ path: '/login', query: { reason: 'session' } });
       }
     } catch { /* Hiển thị lỗi và cho phép thử lại. */ }
