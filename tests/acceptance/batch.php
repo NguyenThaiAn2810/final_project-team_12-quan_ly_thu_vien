@@ -22,13 +22,21 @@ try{
     check('BATCH03',runBatch(['--dry-run','--id='.$ids['eligible']])[0]===75);
     $s=$pdo->prepare('SELECT RELEASE_LOCK(?)');$s->execute([$lock]);
     check('BATCH04',runBatch(['--apply','--dry-run','--id='.$ids['eligible']])[0]===1&&exists($ids['eligible']));
+    $log = dirname($batch).'/log/delete_inactive_users.log';
+    $offset = filesize($log);
+    $invalid = runBatch(['--apply','--id='.$ids['eligible'],'--id='.$ids['active']]);
+    check('BATCH16', $invalid[0]===1 && exists($ids['eligible']) && exists($ids['active'])
+        && str_contains(file_get_contents($log, false, null, $offset), 'ERROR InvalidArgumentException'));
     check('BATCH05',runBatch(['--dry-run','--id='.$ids['eligible']])[0]===0&&exists($ids['eligible']));
     $default = runBatch([]);
     check('BATCH15', $default[0] === 0 && str_contains($default[1], 'dry-run matched') && exists($ids['eligible']));
     foreach(['active','recent','history']as$i=>$key){$r=runBatch(['--apply','--id='.$ids[$key]]);check('BATCH0'.($i+6),$r[0]===0&&str_contains($r[1],'deleted 0 users')&&exists($ids[$key]));}
     check('BATCH12',runBatch(['--apply','--id='.$ids['locked']])[0]===0 && exists($ids['locked']));
     check('BATCH13',is_file($dir.'/'.$avatar));
-    $r=runBatch(['--apply','--id='.$ids['eligible']]);check('BATCH09',$r[0]===0&&!exists($ids['eligible']));
+    $pdo->prepare('UPDATE users SET created=NOW()-INTERVAL 25 HOUR WHERE id=?')->execute([$ids['eligible']]);
+    $r=runBatch(['--apply','--id='.$ids['eligible']]);check('BATCH09',$r[0]===0&&!exists($ids['eligible'])
+        && preg_match('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}  deleted 1 users$/D', trim($r[1]))
+        && str_ends_with(file_get_contents($log), $r[1]));
     $r=runBatch(['--apply','--id='.$ids['eligible']]);check('BATCH10',$r[0]===0&&str_contains($r[1],'deleted 0 users'));
     clearstatcache();
     check('BATCH14',!is_file($dir.'/'.$avatar));
