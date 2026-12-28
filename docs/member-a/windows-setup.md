@@ -10,6 +10,8 @@ Từ thư mục gốc của một worktree sạch, kiểm tra `php -v`, `php -m`
 
 ```powershell
 $env:ACCEPTANCE_DB_PORT='3317'
+$env:ACCEPTANCE_URL='http://127.0.0.1:5173'
+if ('argon2id' -notin (php -r 'echo implode(PHP_EOL, password_algos());')) { throw 'PHP cần hỗ trợ Argon2id.' }
 $env:LIBRARY_DB_CONFIG="$PWD\.runtime\acceptance\db.php"
 $env:LIBRARY_MAIL_CONFIG="$PWD\.runtime\acceptance\mail.php"
 # Chỉ tạo lần đầu
@@ -34,7 +36,6 @@ Cài Microsoft Edge và Playwright nếu máy chưa có. Giữ công cụ trong 
 
 ```powershell
 npm.cmd install --prefix .runtime/browser-tools playwright@1.66.1
-$env:ACCEPTANCE_URL='http://127.0.0.1:5173'
 $env:ACCEPTANCE_PHP=(Get-Command php).Source
 $env:ACCEPTANCE_VITE='1'
 python tests/acceptance/run-matrix.py --php $env:ACCEPTANCE_PHP --base http://127.0.0.1:8086 --name t5
@@ -43,6 +44,7 @@ php tests/acceptance/error-logging.php
 node tests/auth-store.mjs
 node tests/member-a-ui.mjs
 node tests/registration-render.mjs
+node tests/profile-validation.mjs
 node tests/acceptance/e2e.cjs
 php tests/acceptance/t5-review.php
 ```

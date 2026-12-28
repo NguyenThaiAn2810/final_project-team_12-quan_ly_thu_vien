@@ -1,21 +1,24 @@
-# Review phụ thuộc C — sau merge T5 A
+# Review C — đối chứng ngày 28/12/2026
 
-Ngày 28/12/2026 · kiểm tra trên `feat/a-t5-home-integration` sau merge `160357f810766df3b32b73388bec3e7c4f59fd01`.
+`tests/acceptance/t5-review.php` chạy không kèm `--t5` trên ba bản độc lập: `Dev` tại `9c4a348`, A trước sửa `b350dac` và A sau sửa `4f48038`. Cùng dữ liệu khởi tạo, DB và session riêng, hai tiến trình PHP trên 8086/8087. [Hướng dẫn chạy](handover.md) · [Kết quả tích hợp](test-report.md).
 
-## Kết luận
+**Cả ba lượt exit 1; đầu ra khớp từng dòng.** Phần A 3 PASS. Phần C 16 PASS, 6 FAIL. Sáu ca dưới đây là **KNOWN ISSUE trên Dev trước khi ghép A**, không phải sáu lỗi mới. Không đổi kỳ vọng, không sửa model hoặc controller lưu thông.
 
-Không tích hợp nguyên nhánh `origin/feat/t5-my-loans-dashboard` (`50c6f03`) vào PR A. Nhánh `origin/Dev` hiện chưa có `my_loans.php`/`dashboard.php` và chưa có route `/user/my-loans`; tạo route giả sẽ làm hỏng contract và điều hướng.
+| Ca | Kỳ vọng | Quan sát trên cả ba bản | Theo dõi |
+|---|---|---|---|
+| `C-duplicate` | 409, không thêm phiếu, tồn giữ nguyên | 201, tồn 5 → 4 | #7 · cao |
+| `C-overdue` | 409, không cho mượn mới | 201, tồn 6 → 5 | #8 · cao |
+| `C-group-1-3` | ID theo SQL, 2 phiếu | API total 31 | #9 · cao |
+| `C-group-4-7` | ID theo SQL, 1 phiếu | API total 31 | #9 · cao |
+| `C-group-8-14` | ID theo SQL, 1 phiếu | API total 31 | #9 · cao |
+| `C-group-15+` | ID theo SQL, 1 phiếu | API total 31 | #9 · cao |
 
-## Bằng chứng review
+Để tái hiện: lập phiếu cho người còn hạn rồi mượn lại chính đầu sách đó; đặt một phiếu chưa trả quá hạn 2 ngày rồi thử mượn sách khác. Với sổ cái, đối chiếu ID phiếu chưa trả có `DATEDIFF(CURDATE(), return_plan_date)` thuộc từng khoảng. Các số trên phản ánh bộ dữ liệu lúc chạy, không phải giá trị cố định. `overdue_group` là tham số **đề xuất** trong test, chưa phải hợp đồng C đã chốt. C cần thống nhất cách lọc giữa giao diện và API.
 
-- `tests/acceptance/t5-review.php`: phần A (`A-reset-race`, `A-roles`, `A-batch-http`) PASS.
-- Các ca lưu thông nền C chạy được: cuốn cuối, hết sách, rollback FK, ngày giáo viên/sinh viên, ownership, renew/return, giới hạn, history.
-- Sáu ca vẫn FAIL trên bản Dev hiện tại: duplicate borrow, overdue borrow và bốn nhóm `overdue_group`. Đây là phần chưa ghép từ C, không phải lý do để sửa source A hoặc nới quyền API.
-- No18/Dashboard chưa có trong Dev; trạng thái là BLOCKED chờ PR C riêng và review chéo.
+**Đã đạt:** tranh cuốn cuối 201/409, hết sách, rollback khi lỗi khóa ngoại, hạn giáo viên, sai chủ, gia hạn đúng và vượt lượt, trả, trả lặp, gia hạn sau trả, giới hạn 5/10, gia hạn sinh viên, từ chối gia hạn quá hạn, lịch sử theo bạn đọc và đầu sách. Đây là kiểm tra API/SQL, không thay nghiệm thu toàn bộ màn hình C.
 
-## Hợp đồng cần giữ khi C mở PR
+## Chờ C và nhóm
 
-1. `require_user()`/`require_admin()` và CSRF của API hiện tại không được bỏ.
-2. No18 phải lọc theo user từ session, không nhận `user_id` để đọc dữ liệu người khác.
-3. Dashboard phải dùng route/API thật, không nối menu trước khi component và endpoint tồn tại.
-4. Khi ghép C, chạy lại luồng mượn → gia hạn → trả → lịch sử cùng các ca cạnh tranh và quá hạn trên DB acceptance riêng.
+- **BLOCKED #10 — No18:** chưa có `my_loans.php` và trang tương ứng trong Dev. Bản riêng `50c6f03` không được nhập vào A. Khi C tích hợp, kiểm tra lấy chủ từ session, không đọc/gia hạn hộ người khác, thẻ giới hạn/quá hạn, nút gia hạn đúng điều kiện và lịch sử phân trang.
+- **BLOCKED #11 — Dashboard:** chưa có `dashboard.php` trong Dev. Đối chiếu bốn thẻ với SQL, liên kết quá hạn sang sổ cái và năm phiếu quá hạn lâu nhất. Giữ tám liên kết Admin. Không dùng số liệu giả.
+- A chạy lại ca đồng thời, các nhóm quá hạn và `--t5` khi đã có server phục vụ đúng mã C trên 8088, cùng DB thử. Kiểm tra tiếp giao diện Vue và quyền `require_admin()`/`require_user()` cùng CSRF trên bản ghép. Không tính kết quả lịch sử trên nhánh riêng là nghiệm thu Dev.

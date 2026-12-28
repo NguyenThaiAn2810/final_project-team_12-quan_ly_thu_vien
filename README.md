@@ -2,9 +2,11 @@
 
 Dự án gồm API PHP (`final-api`), giao diện Vue 3 (`final-frontend`) và MySQL (`database/`).
 
-## Nghiệm thu T5 ngày 26/12/2026
+## T5 — kiểm tra tích hợp ngày 28/12/2026
 
-Xem [bảng 18 màn hình, kết quả và kịch bản demo](docs/member-a/t5-integration-report.md), [review mượn trả](docs/member-a/review-member-c.md) và [cách chạy thử trên Windows](docs/member-a/windows-setup.md). PR #4 vẫn là Draft. No10, No17, No18 và tổng quan nằm trên nhánh riêng. Đọc kết quả theo SHA trước khi demo.
+[PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) đề nghị B review phần A trên nền `Dev` tại `9c4a348`. No10 và No17 của B đã có trong Dev. Sáu ca No11–12 chưa đạt trên cả Dev và A; No18 và Dashboard chờ C. Đây chưa phải nghiệm thu cả nhóm.
+
+Xem [checklist theo màn hình](docs/member-a/t5-integration-report.md), [chạy Linux và demo](docs/member-a/handover.md), [kết quả kiểm thử](docs/member-a/test-report.md), [review C](docs/member-a/review-member-c.md) và [cách chạy trên Windows](docs/member-a/windows-setup.md). PHP cần hỗ trợ Argon2id để lưu mật khẩu bạn đọc mới; tài khoản bcrypt cũ vẫn dùng được.
 
 ## Tích hợp T5 qua Dev
 
@@ -19,10 +21,10 @@ Xem [bảng 18 màn hình, kết quả và kịch bản demo](docs/member-a/t5-i
 - **C** kiểm tra lập phiếu, gia hạn, nhận trả, lịch sử và No18. Khi ghép tổng quan, giữ các liên kết kho sách, lập phiếu và sổ cái trên trang chủ thủ thư.
 - Chạy `php -l` cho các tệp PHP thay đổi và `npm run build` trong `final-frontend`. Kiểm thử Vue → PHP → MySQL. Ghi riêng các ca đạt, lỗi và chưa chạy cho từng bản tích hợp.
 
-Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) cho phần A. Các báo cáo ngày 22/12/2026 phản ánh lần nghiệm thu trước khi ghép kho sách ở PR #2. No13 đã có màn hình và API trên bản nền `ec62133`. Cần kiểm thử lại trên Dev cùng No10, No17, No18 và tổng quan.
+Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) cho phần A. Các báo cáo ngày 22/12/2026 phản ánh lần nghiệm thu trước khi ghép kho sách ở PR #2. Sau khi C tích hợp No18 và tổng quan, nhóm cần chạy lại No10, No13, No17 và các luồng mượn trả trên cùng SHA Dev.
 
 ## Tài liệu dự án
-- Nghiệm thu blocker bằng Edge/Playwright, Apache, PHP8.6 và Scheduler: [docs/member-a/acceptance-report.md](docs/member-a/acceptance-report.md)
+- Lịch sử nghiệm thu Windows và phạm vi kiểm thử Linux: [docs/member-a/acceptance-report.md](docs/member-a/acceptance-report.md)
 - Bàn giao toàn bộ phần A (No1/8/9/14/15/16): [docs/member-a/implementation-report.md](docs/member-a/implementation-report.md)
 - Chạy Windows và migration bắt buộc: [docs/member-a/windows-setup.md](docs/member-a/windows-setup.md)
 - Đăng ký bạn đọc, quy tắc mật khẩu và email kích hoạt: [docs/REGISTRATION.md](docs/REGISTRATION.md)

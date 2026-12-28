@@ -1,20 +1,10 @@
-# Draft cập nhật Issue #3 — chưa đăng
+# Bản nháp cập nhật Issue #3 — chưa đăng
 
-> Nội dung chuẩn bị để đăng sau khi nhóm review. Không tự đăng trong đợt này.
+Phần A đã sẵn sàng để B review trên [PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4), base `Dev`. Đã ghép `9c4a348` vào A tại `160357f`, xử lý ba conflict và kiểm tra lại No8 → No10 trên trình duyệt với DB thử riêng.
 
-## T5 phần A trên Linux
+- No1, No8, No9, No14, No15, No16 và Batch CLI: xem [checklist](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/docs/member-a/t5-integration-report.md).
+- Linux ngày 28/12/2026, ứng dụng `4f48038`, kiểm thử `12f0471`: API 103/39/61, JS và SSR 39, Chrome 29, Batch 14, log 1, PHP lint 40/40 và build Vue đạt. SMTP chỉ Mailpit, không cài cron.
+- No10 và No17 của B có trên Dev; không tái hiện #5/#6 trong các ca đã chạy. Còn chờ B xác nhận.
+- `t5-review.php` trả 1: phần A 3 đạt; C 16 đạt, 6 chưa đạt giống hệt bản Dev nền (#7–9). No18 và Dashboard chưa có trên Dev (#10–11).
 
-- Đã merge `origin/Dev` vào `feat/a-t5-home-integration`: `160357f810766df3b32b73388bec3e7c4f59fd01`.
-- Đã xử lý conflict ở `readers.php`, `ReaderFields.vue`, `ReaderListView.vue`.
-- Commit mã/kiểm thử T5: `9dda71925fcd6fc301258584664f9ad70170ffe5`.
-- Đã hoàn thiện No1, No8, No9, No14, No15, No16 và Batch; giữ No10/No17 của Dev.
-- Acceptance Linux trên DB/MySQL fixture riêng và Mailpit: member-a `92 PASS`, auth `37 PASS`, registration `58 PASS`, lint PHP `40/40 PASS`, build Vue PASS.
-- Browser Chromium đã kiểm tra `/login` và `/books` ở 1366/768/390 px; lọc OPAC và chi tiết sách đạt.
-
-## Giới hạn tích hợp
-
-`origin/Dev` chưa có No18/Dashboard từ `origin/feat/t5-my-loans-dashboard` (`50c6f03`). Sáu assertion C trong `t5-review.php` còn fail trên bản Dev nền; không kéo nguyên nhánh C vào PR A và không tạo route giả.
-
-## Đề nghị bước tiếp theo
-
-B review No10/No17 trên Dev; C mở PR riêng cho No18/Dashboard và các ca lưu thông còn thiếu. Sau review chéo và test chung, nhóm quyết định chuyển PR #4 khỏi Draft rồi mới push/cập nhật GitHub.
+Đề nghị B review A, C xử lý và tích hợp phần còn lại, A kiểm tra lại C. Giữ Issue #3 mở cho đến khi nhóm xác nhận các tiêu chí và chạy lại trên Dev.

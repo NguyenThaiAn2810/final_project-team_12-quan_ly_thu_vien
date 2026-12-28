@@ -1,42 +1,87 @@
-# Bàn giao T5 phần A — Linux
+# Bàn giao phần A — chạy lại T5 trên Linux
 
-Ngày 28/12/2026 · Nhánh `feat/a-t5-home-integration` · không push hoặc thao tác GitHub.
+[Checklist BB/NC](t5-integration-report.md) · [Kết quả theo bộ test](test-report.md) · [Ba conflict](git-integration-report.md) · [Review C](review-member-c.md) · [Windows](windows-setup.md)
 
-## Trạng thái hiện tại
+## 1. Cô lập trước khi ghi
 
-- Merge commit riêng: `160357f810766df3b32b73388bec3e7c4f59fd01`.
-- Commit mã/kiểm thử T5: `9dda71925fcd6fc301258584664f9ad70170ffe5`.
-- `origin/Dev` đã được ghép đúng chiều và ba conflict đã giải quyết; chi tiết ở [git-integration-report.md](git-integration-report.md).
-- T5 đã hoàn thiện No1/No8/No9/No14/No15/No16/Batch; giữ phần Dev của B và thêm/giữ OPAC No17 công khai.
-- No18/Dashboard của C chưa có trong `origin/Dev`. Không tạo route giả, không chép nguyên `origin/feat/t5-my-loans-dashboard`.
-- Backup trước merge: `backup/a-t5-before-merge-20261228-110117`.
+Dùng một checkout sạch, **MySQL thử riêng** tại `127.0.0.1:3317` (hoặc 3307) và Mailpit riêng. Không dùng database đang phát triển. `fixture.php prepare` cần tài khoản `root` cục bộ không mật khẩu theo cấu hình thử của nhóm; chỉ dùng trên instance cô lập, không nới quyền trên DB thật. Lệnh tạo `quan_ly_thu_vien_test_a_YYYYMMDD_HHMMSS` rồi nhập schema/seed vào DB mới. Không nhập `seed.sql` trực tiếp vào DB có dữ liệu. Không ghi đè cấu hình đã tồn tại.
 
-## Contract cần giữ
+Cần PHP CLI 8.6 có `pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, `openssl`, session và **Argon2id**, Node 26, npm, Python 3, Google Chrome và Playwright. Đặt các công cụ trên `PATH`; bản thử đã dùng PHP app-local. Từ gốc repo, dùng cùng biến môi trường cho CLI và cả hai server PHP:
 
-- API prefix: `/app/controller/`; JSON gồm `success`, `code`, `message`, `data`, `errors`.
-- Ghi dữ liệu phải dùng cookie session và `X-CSRF-Token`; sai quyền 403, hết/thu hồi phiên 401, validate 422.
-- `readers.php?action=validate|update&id=<id>`: password và avatar có thể bỏ trống khi sửa; bỏ trống giữ nguyên giá trị cũ.
-- `readers.php?action=create|validate`: password ban đầu và avatar bắt buộc.
-- `profile.php?action=change_password`: giữ đúng tám thông báo No16 trong [báo cáo T5](t5-integration-report.md).
-- `opac.php` chỉ GET công khai; không dùng endpoint quản trị để tra cứu guest.
-- Batch mặc định dry-run; `--apply` chỉ dùng trên fixture đã xác minh.
+```bash
+export ACCEPTANCE_DB_PORT=3317 ACCEPTANCE_URL=http://127.0.0.1:5173
+export ACCEPTANCE_PHP="$(command -v php)" ACCEPTANCE_BROWSER=chrome ACCEPTANCE_VITE=1
+export LIBRARY_DB_CONFIG="$PWD/.runtime/acceptance/db.php"
+export LIBRARY_MAIL_CONFIG="$PWD/.runtime/acceptance/mail.php"
+export VITE_API_PROXY_TARGET=http://127.0.0.1:8086
+mkdir -p .runtime/acceptance .runtime/sessions
+php -v; php -m; php -r 'echo implode(", ", password_algos()), PHP_EOL;'
+node -v; npm -v; python3 --version; google-chrome --version
+```
 
-## Kiểm thử Linux
+Kiểm tra đầu ra có `argon2id` trước khi tiếp tục. Không đưa `.runtime` vào Git. Mở Mailpit trong terminal riêng: `mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025`. Không dùng hộp thư đang có người khác thử nghiệm.
 
-- DB thử riêng: MySQL 8.4.13 tại `127.0.0.1:3317`; Mailpit `1025/8025`; PHP app-local 8.6.1; Node26.14.0.
-- API matrix: member-a `92 PASS`, auth `37 PASS`, registration `58 PASS`; lint `40/40 PASS`.
-- Frontend: auth store `8 PASS`, router/UI SSR `15 PASS`, registration SSR `5 PASS`, No16 JS `8 PASS`; build Vue PASS.
-- Batch `13 PASS`, sanitized error log `1 PASS`, OPAC shell `4 PASS`.
-- Browser Chromium: `/login` và `/books` ở 1366/768/390; lọc OPAC và modal chi tiết đạt; không có page error/console error.
-- `t5-review.php`: các ca A đạt. Sáu ca C vẫn FAIL trên Dev vì thiếu phần C; không coi là lỗi của A và không kéo C vào.
+```bash
+# Chỉ tạo khi cả hai cấu hình chưa tồn tại, sau khi xác minh instance thử.
+if [[ ! -e "$LIBRARY_DB_CONFIG" && ! -e "$LIBRARY_MAIL_CONFIG" ]]; then
+  php tests/acceptance/fixture.php prepare
+fi
+php tests/acceptance/fixture.php check
+php -r 'require "final-api/app/common/db.php"; $m=require getenv("LIBRARY_MAIL_CONFIG"); echo implode(" ",db()->query("SELECT DATABASE(), @@port")->fetch(PDO::FETCH_NUM))," ",$m["host"],":",$m["port"]," ",$m["activation_url"],PHP_EOL;'
+```
 
-Xem [t5-integration-report.md](t5-integration-report.md) để biết lệnh chạy lại, giới hạn và bằng chứng chi tiết.
+**Dừng nếu sai tên DB/cổng, SMTP khác `127.0.0.1:1025` hoặc link khác `http://127.0.0.1:5173/activate`.** `prepare` lấy URL từ `ACCEPTANCE_URL` trước khi tạo, mặc định Apache `http://127.0.0.1:8080`. Fixture cũ cần kiểm tra lại URL trong config thử. Cả PHP và CLI phải trỏ đến cùng fixture. Schema mới đã có `users.auth_version`; chỉ chạy `php database/migrate-member-a.php` trên fixture cũ đã kiểm tra nếu thiếu cột này.
 
-## Cách tiếp tục an toàn
+## 2. Build, khởi động và kiểm thử
 
-1. Giữ nguyên `LIBRARY_DB_CONFIG`/`LIBRARY_MAIL_CONFIG` trỏ `.runtime/acceptance/*`; không dùng DB thật.
-2. Chạy lại `run-matrix.py`, build và browser trước khi đổi source.
-3. B review các thay đổi No10/No17 trên Dev; C cung cấp PR riêng cho No18/Dashboard và các ca lưu thông còn thiếu.
-4. Chỉ sau khi review chéo và test chung đạt mới cập nhật PR #4/Issue #3 và push thường; hiện chưa đăng gì.
+```bash
+php tests/acceptance/fixture.php seed-e2e
+(cd final-frontend && npm ci && npm run build)
+# Nếu chưa có Playwright, cài riêng, không thêm dependency vào frontend:
+npm install --prefix .runtime/browser-tools playwright@1.66.1
+for t in auth-store member-a-ui registration-render profile-validation; do
+  node "tests/$t.mjs" || break
+done
+```
 
-Không commit `db.local.php`, `mail.local.php`, `.runtime`, `node_modules`, `dist`, avatar upload, log, token hoặc password.
+Mở ba terminal từ gốc repo, khai báo lại khối `export` ở mỗi terminal. Chạy mỗi dòng sau ở một terminal, tắt bằng Ctrl+C khi xong. Chỉ bind loopback.
+
+```bash
+php -d opcache.enable_cli=0 -d session.save_path="$PWD/.runtime/sessions" -S 127.0.0.1:8086 -t final-api
+php -d opcache.enable_cli=0 -d session.save_path="$PWD/.runtime/sessions" -S 127.0.0.1:8087 -t final-api
+npm --prefix final-frontend run dev -- --host 127.0.0.1
+```
+
+Chạy **tuần tự** trong terminal có cùng biến môi trường. Ma trận API đổi tạm cổng SMTP của fixture để thử rollback rồi phục hồi. Không chạy đồng thời với Chrome. `t5-review.php` kiểm tra hai tiến trình PHP để tránh kết quả giả do server đơn luồng.
+
+```bash
+python3 tests/acceptance/run-matrix.py --php "$ACCEPTANCE_PHP" --base http://127.0.0.1:8086 --name audit-t5-linux
+php tests/acceptance/batch.php
+php tests/acceptance/error-logging.php
+node tests/acceptance/e2e.cjs
+php tests/acceptance/t5-review.php
+```
+
+`run-matrix.py` chạy cả `php -l`. `e2e.cjs` dùng Chrome khi đặt `ACCEPTANCE_BROWSER=chrome`; có thể dùng `chromium` nếu Playwright đã cài trình duyệt tương ứng. Kết quả và ảnh nằm trong `.runtime/acceptance` và `.runtime/e2e`. Không commit cookie, token, thư, mật khẩu, ảnh hay log. Lệnh cuối **trả 1 trên nền Dev `9c4a348`**: so từng tên ca và dữ liệu với [review C](review-member-c.md), không bỏ qua lỗi khác.
+
+## 3. Kịch bản demo
+
+1. Khách mở `/books`, tìm và xem chi tiết. Thủ thư đăng nhập bằng tài khoản seed trên DB thử, mở đủ 8 ô Admin, thử Back và F5.
+2. Tạo bạn đọc có ảnh ở No9, sửa lại trước khi xác nhận. Tìm ở No8 → Sửa đúng ID → giữ mã, email, mật khẩu và ảnh → lưu → tìm lại. Sau đó đổi ảnh và mật khẩu, xác minh từ cửa sổ bạn đọc. Khóa tài khoản rồi thử điều hướng; mở khóa và đăng nhập lại.
+3. Tự đăng ký ở `/register`, mở thư tại `http://127.0.0.1:8025`, xác nhận kích hoạt rồi thử dùng lại. Đăng nhập, sửa tên/ảnh và đổi mật khẩu tại `/user/profile`. Thử phiên thứ hai.
+4. Đăng xuất → Quên mật khẩu → thủ thư lọc yêu cầu → reset → đăng nhập bằng mật khẩu trong Mailpit → đổi mật khẩu. Không trình chiếu bí mật.
+5. Mượn, gia hạn và trả một đầu sách trên fixture, đối chiếu tồn và lịch sử. Xem trước Batch. Không demo số liệu Dashboard hoặc No18 như tính năng đã tích hợp.
+
+## 4. Batch và cron Linux (mẫu, chưa cài)
+
+`php final-api/batch/delete_inactive_users.php` và `--dry-run` đều chỉ thống kê. Kiểm tra ID fixture, thời điểm tạo, `status=0`, không có lịch sử mượn rồi mới dùng `--apply --id=<ID_thử>`. Đối chiếu DB, ảnh và `final-api/batch/log/delete_inactive_users.log`. Mã 0 là thành công, 1 là lỗi, 75 là đang có lượt khác.
+
+Khác ví dụ đề: muốn xóa phải dùng **`--apply`**. Chỉ sau khi người vận hành duyệt, xác minh PHP CLI, cấu hình DB riêng của cron, quyền ghi log và quyền dọn ảnh, thay đường dẫn cho đúng máy. Mẫu crontab của tài khoản chạy dịch vụ, phút 0 mỗi giờ:
+
+```cron
+0 * * * * /usr/bin/php /var/www/final-api/batch/delete_inactive_users.php --apply
+```
+
+## 5. Sau review
+
+B review A trên PR #4. C cung cấp bản sửa #7–9 và tích hợp #10–11; A kiểm tra lại. Chỉ nhóm quyết định merge và nghiệm thu trên SHA Dev mới. [Bản nháp Issue #3](issue-update.md) chưa đăng.

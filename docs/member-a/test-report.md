@@ -1,49 +1,46 @@
-# Test report T5 phần A — Linux
+# Kết quả kiểm thử T5 — 28/12/2026
 
-Ngày 28/12/2026 · Chi tiết nghiệm thu: [t5-integration-report.md](t5-integration-report.md).
+Ứng dụng `4f4803886a2ecc79d21a4ccd4fc8c61d9faba642`, bộ test `12f0471a1b6f171e54d7dfed0c6830fd9f88ecbe`. Chạy trên nội dung worktree trước khi tách commit; thay đổi cuối ở bộ SSR được chạy lại trên repo. Không cộng kết quả cũ, ca đối chứng hoặc thử bổ sung vào số ca của runner.
 
-## Ma trận cuối
+Ubuntu 24.04.5 LTS, PHP 8.6.1 CLI (`pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, `openssl`, Argon2id), MySQL 8.4.13, Mailpit 1.35.1, Node 26.14.0, npm 11.21.3, Python 3.12.3, Vue 3.5.47, Router 4.6.5, Vite 6.4.6, Playwright 1.66.1, Chrome 157.0.8103.38. [Lệnh chạy lại và cách cô lập](handover.md).
 
-| Suite / lệnh | PASS | FAIL | Ghi chú |
+| Kiểm tra | PASS | FAIL | Phạm vi |
 |---|---:|---:|---|
-| `tests/member-a-api.php` | 92 | 0 | No9/No10/No16/Forgot/Batch bổ sung; Mailpit + DB fixture |
-| `tests/auth-api.php` | 37 | 0 | Auth, session, role, CSRF |
-| `tests/registration-api.php` | 58 | 0 | No14/No15, avatar, expiry, rate limit |
-| PHP lint `final-api`, `database`, `tests` | 40 | 0 | PHP 8.6.1 app-local |
-| `tests/auth-store.mjs` | 8 | 0 | Cache, concurrent request, stale response, logout |
-| `tests/member-a-ui.mjs` | 15 | 0 | Memory router + SSR/UI assertions |
-| `tests/registration-render.mjs` | 5 | 0 | Registration/activation SSR |
-| `tests/profile-validation.mjs` | 8 | 0 | Tám thông báo No16 phía Vue |
-| `tests/acceptance/batch.php` | 13 | 0 | dry-run mặc định, apply, lock, avatar, log |
-| `tests/acceptance/error-logging.php` | 1 | 0 | Không lộ fixture secret |
-| OPAC shell checks | 4 | 0 | guest list/detail/filter/invalid filter |
-| `npm ci && npm run build` | PASS | — | Vite production build |
-| `database/migrate-member-a.php` | PASS | — | idempotent trên DB acceptance |
-| Browser Chromium | PASS | — | `/login`, `/books`, 1366/768/390, filter/detail, không page error |
+| `tests/member-a-api.php` | 103 | 0 | Phân quyền, CSRF, No8/9/10/16, quên/reset, Batch và thể loại |
+| `tests/auth-api.php` | 39 | 0 | Đăng nhập gộp, va chạm định danh, phiên, quyền |
+| `tests/registration-api.php` | 61 | 0 | No14/15, SMTP, upload, hết hạn và đăng ký lại |
+| `php -l` qua `run-matrix.py` | 40 tệp | 0 | `final-api`, `database`, `tests` |
+| `node tests/auth-store.mjs` | 8 | 0 | Cache, đồng thời, phản hồi cũ, đăng xuất |
+| `node tests/member-a-ui.mjs` | 16 | 0 | Router, hai vai trò, SSR, 8 liên kết, phiên trên trang công khai |
+| `node tests/registration-render.mjs` | 5 | 0 | SSR qua RouterView, cả hai đường dẫn kích hoạt |
+| `node tests/profile-validation.mjs` | 10 | 0 | Mật khẩu mới, nhập lại, độ dài Unicode; mật khẩu cũ sai do PHP kiểm tra |
+| `php tests/acceptance/batch.php` | 14 | 0 | CLI, khóa, tham số, trạng thái, lịch sử, ảnh, tệp log |
+| `php tests/acceptance/error-logging.php` | 1 | 0 | Không lộ dữ liệu nhạy cảm trong lỗi 500 |
+| `node tests/acceptance/e2e.cjs` | 29 | 0 | Chrome qua Vite → PHP → MySQL → Mailpit |
+| `php tests/acceptance/t5-review.php` · A | 3 | 0 | Reset đồng thời 200/409 đúng một thư, quyền, HTTP Batch 404 |
+| Cùng lệnh · C No11–13 | 16 | 6 | **Exit 1**, [6 KNOWN ISSUE có trên Dev](review-member-c.md) |
 
-API matrix được chạy bằng:
+`npm ci` và `npm run build` thành công. npm cảnh báo chính sách `allowScripts` của esbuild; không thay chính sách hoặc dependency. Không có lỗi trình duyệt, HTTP bất thường hoặc request thất bại trong báo cáo E2E. Chạy đủ các nhóm trên, không bỏ qua ca lỗi. Không có số tổng gộp giữa các bộ có phạm vi chồng nhau.
 
-```bash
-python3 tests/acceptance/run-matrix.py \
-  --php "$PWD/.runtime/ubuntu/bin/php" \
-  --base http://127.0.0.1:8086 \
-  --name linux-t5-20261228-final2
-```
+## Đối chứng độc lập
 
-Kết quả lưu ở `.runtime/acceptance/linux-t5-20261228-final2-results.json` (ignored).
+Ba snapshot: `origin/Dev` tại `9c4a348`, A sau merge trước sửa tại `b350dac`, A cuối tại `4f48038`. Mỗi bản dùng schema/seed và `seed-e2e` trên **DB và session riêng**, cùng MySQL thử loopback `3317`. Ban đầu mỗi DB có 32 bạn đọc, 8 đầu sách, 11 phiếu, 5 thể loại. Bản sao tạm của Dev chỉ nhận harness kiểm thử, không nhận mã nghiệp vụ A. Đầu ra `t5-review.php` và kịch bản Chrome đối chứng khớp từng dòng giữa ba bản.
 
-## T5 review và giới hạn C
+- No2/5: danh sách thể loại và sách có dữ liệu. No17: khách tìm `Vue.js`, mở chi tiết, lọc sách còn và kiểm tra bộ lọc sai 422. CRUD thể loại/kho và No17 cho bạn đọc được kiểm tra thêm trên A trong E2E; không coi đó là so sánh hai phía.
+- No9 tạo hoạt động ngay, không thư. No8 tìm và mở No10 đúng ID 40 trên từng DB. Sửa tên, giữ mã/email/ảnh và phiên bản xác thực; mật khẩu cũ vẫn đăng nhập được. Trùng cả mã và email báo đủ hai trường. Thay mật khẩu và ảnh GIF → PNG: nội dung ảnh mới đúng, ảnh cũ mất, phiên cũ bị thu hồi, đăng nhập cũ 401, mới thành công. Hồ sơ và ảnh header đúng. Khóa, từ chối đăng nhập 403, mở khóa, đăng nhập lại, đặt cờ quên mật khẩu, xác nhận reset đúng một thư rồi đăng nhập được. Không lỗi JS hoặc HTTP 5xx trong kịch bản này.
+- Hai lỗi B ghi nhận trên nhánh cũ (#5, #6) không tái hiện trong các ca trên. B quyết định phạm vi xác minh bổ sung trước khi đóng issue.
 
-`tests/acceptance/t5-review.php` cho phần A đạt:
+## Kiểm tra hành vi ngoài số đếm của runner
 
-- `A-reset-race: PASS`
-- `A-roles: PASS`
-- `A-batch-http: PASS`
+- Chrome 1366/768/390 px: `HOME02` mở từng đích, quay lại, F5; `E2E21/23` kiểm tra tràn trang. Đã xem ảnh thực tế danh sách, đăng ký và hồ sơ. No9/14/16 đều chấp nhận chỉ chữ thường và số. No16 thử trực tiếp đủ tám câu lỗi trên Chrome 390 px, chặn ảnh >3 MiB trước khi upload. Quên mật khẩu với email dài hợp lệ: lần 5 được nhận, lần 6 trả 429, không đánh dấu sai trường email.
+- No15 không token: báo liên kết không hợp lệ. Dừng Mailpit thử trước khi xác nhận No14: Chrome hiển thị đúng câu SMTP 503, không còn bản ghi hoặc tệp mới. Kiểm tra log PHP có lỗi gửi kích hoạt và reset đã rút gọn. Không dùng SMTP Internet.
+- Giữ khóa dòng MySQL trong khi login đang chờ: sau khi khóa tài khoản nhận 403, sau đổi mật khẩu/phiên bản nhận 401. Cả hai không ghi `last_login`, `me` trả 401. Mật khẩu 32 ký tự Unicode khác nhau sau byte 72 không được coi là một.
+- Tạo bạn đọc No9, tìm No8, chọn sách No5, mượn → gia hạn → trả qua API: tồn 1 → 0 → 0 → 1, No13 có 1 phiếu, 0 đang mở.
+- Batch: mặc định và `--dry-run` không xóa; `--apply --id` xóa đúng tài khoản chờ 25 giờ và ảnh, ghi `deleted 1 users`, chạy lại 0. Giữ bản ghi dưới 24 giờ, hoạt động, bị khóa và có lịch sử. Tham số sai thoát 1, chạy chồng thoát 75. Không thử xóa hàng loạt trên DB sử dụng thật.
 
-Khi chạy toàn bộ review, sáu assertion C fail trên bản Dev hiện tại: duplicate borrow, overdue borrow và bốn nhóm `overdue_group`. Đây là phần C chưa ghép từ `origin/feat/t5-my-loans-dashboard` (`50c6f03`), không đổi kỳ vọng để che kết quả và không tính vào PASS của A.
+## Giới hạn và lịch sử
 
-## Môi trường và giới hạn
+**BLOCKED** trên Dev: No18 và Dashboard, không chạy `--t5` với API giả. Không chạy Apache production, Windows/Edge, SMTP Internet hoặc cron/Scheduler thật trong đợt Linux này. Chưa có bằng chứng B đã duyệt hay nhóm đã nghiệm thu bản ghép.
 
-- PHP 8.6.1 app-local; MySQL 8.4.13 loopback `3317`; Mailpit loopback `1025/8025`; Node 26.14.0/npm 11.21.3.
-- Không chạy SMTP Internet, Scheduler thật hoặc Apache production E2E trong đợt Linux này.
-- Không push, approve, merge hoặc đăng GitHub.
+- [26/12, bằng chứng Windows](evidence/t5-results.json) và [bản bàn giao cũ](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/tree/26231ebd56d4306de53ce91f73f9de8495244a7e/docs/member-a) là lịch sử, không phải kết quả Linux mới.
+- [28/12, trước audit](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/b350dac21191482b590759fc640c9fede60a8050/docs/member-a/test-report.md): API 92/37/58, Batch 13; đã được thay bằng kết quả ở trên.

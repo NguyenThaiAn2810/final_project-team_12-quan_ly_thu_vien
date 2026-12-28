@@ -1,93 +1,54 @@
-# Nghiệm thu và tích hợp T5 của thành viên A — Linux
+# T5 — nghiệm thu phần A và tích hợp với Dev
 
-Ngày 28/12/2026 · Nhánh `feat/a-t5-home-integration` · [Issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) · [PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) · base `Dev`
+28/12/2026 · [PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) · [Issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) · `feat/a-t5-home-integration` → `Dev`
 
-**Kết luận:** phần A đã ghép `origin/Dev`, xử lý ba conflict, hoàn thiện các luồng No1/No8/No9/No14/No15/No16/Batch và giữ các thay đổi B/No17 trên Dev. No18/Dashboard của C chưa nằm trên Dev nên vẫn là phụ thuộc tích hợp; không tạo route giả và không chép nguyên nhánh C. Không push hoặc thao tác GitHub.
+**Sẵn sàng để B review phần A.** Chưa phải kết quả nghiệm thu chung trên Dev. Nền `9c4a348`, bản A trước audit `b350dac`, mã ứng dụng sau sửa `4f48038`, bộ kiểm thử `12f0471`. [Chi tiết Git](git-integration-report.md) · [Kết quả kiểm thử](test-report.md) · [Chạy Linux và demo](handover.md) · [Review C](review-member-c.md).
 
-## Git và phạm vi
+## Checklist theo đề No4 và phân công
 
-- Commit merge: `160357f810766df3b32b73388bec3e7c4f59fd01`.
-- Commit T5 mã/kiểm thử: `9dda71925fcd6fc301258584664f9ad70170ffe5`.
-- `origin/Dev` tại lần fetch: `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`.
-- HEAD A trước merge: `26231ebd56d4306de53ce91f73f9de8495244a7e`.
-- Backup: `backup/a-t5-before-merge-20261228-110117`.
-- Chi tiết hướng merge và từng conflict: [git-integration-report.md](git-integration-report.md).
+| Mục | Chủ trì | Kết quả kiểm tra trên A | Bằng chứng chính |
+|---|---|---|---|
+| No1 · BB | A | Đạt phần A | Hai vai trò, phiên và CSRF, F5/Back/Forward, menu, tám đích Admin, quên mật khẩu, thu hồi phiên trên `/books` |
+| No2–4 | B | Đạt luồng đã thử | Chrome `E2E13`: thêm, sửa, tìm, hủy xóa, xóa thể loại |
+| No5–7 | B | Đạt luồng đã thử | `CATALOG`: tạo sách, sửa số lượng 2 → 3, tìm, đối chiếu API tồn, dọn sách thử |
+| No8 · BB | A | Đạt | `READ`, `SEARCH`, `DELETE`, `RESET`, `E2E08–12`; hai thủ thư reset đồng thời chỉ gửi một thư |
+| No9 · BB | A | Đạt | `CREATE`, `E2E10`: nhập, xác nhận, sửa lại, tạo với ảnh; hoạt động ngay, không gửi thư kích hoạt |
+| No10 | B | Đạt luồng đã thử | No8 → Sửa đúng ID → lưu → danh sách; giữ hoặc thay mật khẩu và ảnh; trùng mã/email bị chặn |
+| No11–12 | C | KNOWN ISSUE | Mượn trùng, mượn khi quá hạn và bốn nhóm ngày chưa đạt trên cả Dev và A (#7–9) |
+| No13 | C | Đạt các ca API đã thử | Lịch sử theo người và đầu sách khớp SQL; không suy ra toàn bộ UI đã nghiệm thu |
+| No14 · BB | A | Đạt | `registration-api`, `E2E15`: kiểm tra hai bước, ảnh không bắt buộc, chống trùng, trạng thái chờ, Mailpit và rollback |
+| No15 · BB | A | Đạt với xác nhận POST | `E2E16`: mở URL thật, không đổi trạng thái trước khi xác nhận, dùng lại bị từ chối; kiểm tra sai, thiếu và hết hạn |
+| No16 · BB T5 | A | Đạt | `PROFILE`, `E2E18–21`: quyền sở hữu, tên/ảnh, header, mật khẩu, thu hồi phiên khác, đăng nhập lại |
+| No17 | B | Đạt luồng đã thử | `OPAC-GUEST`, `OPAC-READER`: `/books`, tìm, lọc còn sách, số lượng và chi tiết. Không nhận OPAC là đóng góp của A |
+| No18 và Dashboard No1 | C | BLOCKED | Chưa có trên Dev. Không giả API, dữ liệu hoặc đường dẫn (#10–11) |
+| Batch · NC | A | Đạt CLI | Mặc định xem trước; chỉ `--apply` xóa. Apache, lịch hệ thống và SMTP Internet không nằm trong lượt này |
 
-## Trạng thái chức năng
+## Quy tắc và điểm tích hợp
 
-| Phạm vi | Trạng thái | Bằng chứng / giới hạn |
-|---|---|---|
-| No1 — login, session, role, home | PASS | API auth, router guard, tám link Admin, logout và phiên hết hạn đạt |
-| No8 — quản lý bạn đọc | PASS | lọc, phân trang, lock/unlock, delete, reset, rollback SMTP và chống nhấn lặp đạt |
-| No9 — thêm bạn đọc | PASS | ba bước, avatar bắt buộc, trùng dữ liệu, `lowercase1` và login sau tạo đạt |
-| No10 — sửa bạn đọc | PASS | bỏ trống password/avatar giữ nguyên và thay từng phần đã kiểm tra qua API; route/link UI được render và nối đúng |
-| No14 — tự đăng ký | PASS | validate, password chữ thường + số, avatar, Mailpit, rollback và rate limit đạt |
-| No15 — kích hoạt | PASS | token sai/hết hạn/dùng lại, POST xác nhận và login sau kích hoạt đạt |
-| No16 — hồ sơ | PASS | tên/avatar, quyền sở hữu, tám thông báo đổi mật khẩu, `lowercase1`, thu hồi phiên đạt |
-| Batch | PASS | CLI-only, mặc định dry-run, `--apply`, GET_LOCK, lịch sử mượn, avatar và log đạt |
-| B — No2–No7 | PRESERVED | các thay đổi Dev được giữ; không tái chạy riêng toàn bộ B trong ma trận Linux này |
-| B — No17 | PASS | OPAC guest list/detail/filter/invalid filter đã kiểm tra |
-| C — No11–No13 nền | PARTIAL / BLOCKED | các ca lưu thông nền vẫn chạy; sáu assertion `t5-review.php` cần phần C chưa ghép |
-| C — No18/Dashboard | BLOCKED | `origin/feat/t5-my-loans-dashboard` chưa có trong `origin/Dev`; không tích hợp trong PR A |
+- **No1:** `users` trước `admins`, không chuyển sang thử admin khi trùng. Định danh tối thiểu 4 ký tự, mật khẩu đăng nhập tối thiểu 6; không áp quy tắc mật khẩu mới lên tài khoản có sẵn. Sau khi xác minh mật khẩu, kiểm tra lại tài khoản khi đã khóa dòng. PHP kiểm tra phiên và quyền cho API; Vue dùng `me` để chọn Home. Đăng xuất hoặc bị khóa không còn truy cập nội dung riêng.
+- **Quên mật khẩu:** “Hãy nhập email.” khác “Email không đúng định dạng.”. Tối đa 5 lần gửi hợp lệ/600 giây/phiên, lần 6 trả 429. Email không tồn tại, bị khóa hay chưa kích hoạt nhận cùng câu chung; chỉ tài khoản hoạt động được đặt cờ và cập nhật thời điểm. Chưa gửi thư ở bước này.
+- **No8:** lọc loại, trạng thái, cờ reset và từ khóa tên/email/mã/mô tả; `%`, `_` là ký tự tìm kiếm. ID giảm dần, STT liên trang, 10/20 dòng. Chặn xóa nếu đang mượn hoặc đã có lịch sử. Chỉ reset khi có yêu cầu và đang hoạt động. Thư chứa mật khẩu ngẫu nhiên 10 ký tự hoa, thường, số. Lỗi SMTP trả 503, ghi lỗi, không đổi mật khẩu/cờ.
+- **No9/10:** họ tên và email tối đa 100 ký tự; loại giáo viên/sinh viên; mã 1–10 chữ hoặc số ASCII; mô tả bắt buộc, tối đa 1000 ký tự. Không tự cắt dữ liệu dán vào. Thêm mới bắt buộc ảnh và mật khẩu, sửa được giữ nguyên. Khi sửa chỉ loại ID hiện tại khỏi kiểm tra trùng. `admin-users-edit` và `/admin/users/:id/edit` thuộc router B.
+- **No14/15:** email, mật khẩu, nhập lại, tên, ảnh tùy chọn. Có thể bỏ ảnh lỗi. Người mới `status=0`, `type=1`, mã chưa cấp; không tự đăng nhập. Token dùng một lần, 24 giờ. Thiếu/sai/đã dùng trả 400, hết hạn 410. Đăng ký lại email chờ quá 24 giờ thay bản ghi cũ, dọn ảnh sau commit. SMTP lỗi hoàn tác cả DB và ảnh mới.
+- **No16:** lấy ID từ phiên. Email, mã (trống hiển thị “(chưa cấp)”) và loại chỉ đọc. Tên trống và quá 100 ký tự trả lỗi riêng. Giữ ảnh cũ nếu không chọn, đổi ảnh thành công mới dọn ảnh cũ. Đổi mật khẩu quay ID phiên và tăng `auth_version`.
 
-## Thay đổi chính
+### Tám thông báo No16
 
-- Đồng bộ `readers.php`, `reader.php`, `ReaderModel` và `ReaderFields` cho No9/No10; password/avatar của No10 là tuỳ chọn khi sửa.
-- Tách lỗi email, tên, avatar và password theo hợp đồng; No16 giữ đúng tám thông báo tiếng Việt.
-- Thêm kiểm tra phía Vue cho No9/No10/No16, gồm quy tắc 8–32 ký tự có chữ và số.
-- Tách `validate_profile_password()` khỏi validate đăng ký; `ReaderModel::changePassword()` vẫn kiểm tra password hiện tại và password mới trùng cũ.
-- Batch ghi log dry-run/apply, ghi `error_log()` khi lỗi và kiểm tra lại tuổi tài khoản/lịch sử trước DELETE.
-- Thêm endpoint chỉ đọc `final-api/app/controller/opac.php` và model OPAC; không mở quyền cho API quản trị.
-- Bổ sung acceptance cases No9/No10/No16/Forgot/Batch và test JS `tests/profile-validation.mjs`.
-
-## Môi trường Linux cô lập
-
-- PHP app-local: `.runtime/ubuntu/bin/php`, PHP 8.6.1 NTS, có `pdo_mysql`, `curl`, `fileinfo`.
-- MySQL app-local 8.4.13 tại `127.0.0.1:3317`; DB fixture riêng `quan_ly_thu_vien_test_a_20261228_111918`.
-- Mailpit loopback tại SMTP `127.0.0.1:1025`, UI/API `127.0.0.1:8025`.
-- Node 26.14.0, npm 11.21.3; Vite proxy tới PHP `127.0.0.1:8086`.
-- Không dùng DB thật, SMTP Internet, seed/migration trên môi trường thật hoặc Git config toàn cục.
-
-## Kết quả kiểm thử thực tế
-
-| Lệnh / nhóm | Kết quả |
+| Điều kiện | Câu hiển thị |
 |---|---|
-| `python3 tests/acceptance/run-matrix.py ... --name linux-t5-20261228-final2` | `member-a-api 92 PASS`, `auth-api 37 PASS`, `registration-api 58 PASS`, PHP lint `40/40 PASS` |
-| `node tests/auth-store.mjs` | 8 PASS |
-| `node tests/member-a-ui.mjs` | 15 PASS |
-| `node tests/registration-render.mjs` | 5 PASS |
-| `node tests/profile-validation.mjs` | 8 PASS |
-| `php tests/acceptance/batch.php` | 13 PASS |
-| `php tests/acceptance/error-logging.php` | `LOG01 PASS` |
-| OPAC guest/detail/filter shell checks | 4 PASS |
-| `npm ci && npm run build` | build thành công |
-| `php database/migrate-member-a.php` trên DB fixture | `auth_version already exists; no changes` |
-| Browser Chromium thật, `/login` và `/books` | 1366/768/390 px; lọc Vue.js, mở chi tiết, không có page error/console error |
-| `t5-review.php` phần A | `A-reset-race`, `A-roles`, `A-batch-http`: PASS |
+| Trống mật khẩu hiện tại | Hãy nhập mật khẩu hiện tại. |
+| Mật khẩu hiện tại sai (PHP xác minh) | Mật khẩu hiện tại không đúng. |
+| Trống mật khẩu mới | Hãy nhập mật khẩu mới. |
+| Sai độ dài | Mật khẩu từ 8 đến 32 ký tự. |
+| Thiếu chữ hoặc số | Mật khẩu phải có cả chữ và số. |
+| Trùng mật khẩu hiện tại | Mật khẩu mới phải khác mật khẩu hiện tại. |
+| Trống xác nhận | Hãy nhập lại mật khẩu mới. |
+| Xác nhận khác | Mật khẩu nhập lại không khớp. |
 
-`t5-review.php` vẫn exit 1 khi chạy cả phần C: `C-duplicate`, `C-overdue` và bốn nhóm `overdue_group` FAIL trên bản Dev hiện tại. Đây là bằng chứng phần C chưa được ghép, không được cộng vào PASS của A và không được sửa bằng cách kéo nguyên nhánh C vào PR A.
+## Khác biệt được giữ có chủ đích
 
-## Lệnh chạy lại
-
-```bash
-cd quan-ly-thu-vien
-export LIBRARY_DB_CONFIG="$PWD/.runtime/acceptance/db.php"
-export LIBRARY_MAIL_CONFIG="$PWD/.runtime/acceptance/mail.php"
-
-python3 tests/acceptance/run-matrix.py \
-  --php "$PWD/.runtime/ubuntu/bin/php" \
-  --base http://127.0.0.1:8086 \
-  --name rerun-linux
-
-.runtime/ubuntu/bin/php tests/acceptance/batch.php
-.runtime/ubuntu/bin/php tests/acceptance/error-logging.php
-.runtime/node26/node-v26.14.0-linux-x64/bin/node tests/profile-validation.mjs
-```
-
-Batch mặc định là dry-run. Chỉ dùng `--apply --id=<fixture-id>` trên DB acceptance; không dùng tài khoản thật.
-
-## Ca chưa chạy / giới hạn
-
-- Không chạy SMTP Internet, Scheduler thật hoặc `tests/acceptance/e2e.cjs` qua Apache production; chỉ dùng Mailpit và Chromium loopback.
-- Không push, approve, merge hoặc đăng cập nhật GitHub.
-- No18/Dashboard và các thay đổi C vẫn chờ PR riêng sau khi nhóm xác nhận hợp đồng.
+- No1 dùng trang `/forgot-password` trong SPA thay vì mở khối trong form; có tùy chọn vai trò ngoài tự nhận diện. Hai Home không có endpoint riêng: PHP xác thực `me`, từng API nghiệp vụ chốt quyền. Nhãn menu được Việt hóa. Hộp thoại dùng **Xác nhận/Hủy** thay OK/Cancel; bảng No8 cuộn ngang bên trong trên điện thoại. Nút reset có cờ nhưng bị khóa được vô hiệu hóa.
+- Mật khẩu mới ở No9/10/14/16: 8–32 ký tự Unicode, có chữ và số, không buộc hoa/thường/ký tự đặc biệt. Không trim mật khẩu, từ chối ký tự nhóm `\p{C}`. Che mật khẩu tại bước xác nhận. Bản PHP phải hỗ trợ Argon2id; hash bcrypt cũ vẫn xác minh được. Không thay schema.
+- Ảnh JPG/JPEG/PNG/GIF tối đa 2 MiB, kiểm tra đuôi và nội dung thật. Giới hạn kỹ thuật thêm 6000 px mỗi chiều, request multipart 3 MiB. Tên ảnh ngẫu nhiên thay `uniqid()`.
+- Thư dùng `activation_url` của frontend, mặc định đường dẫn `/activate`. Đường dẫn mẫu `/final-api/user/activate.php` cũng được Vue nhận khi máy chủ chuyển đường dẫn SPA về `index.html`, không phải endpoint PHP độc lập. Cần thêm một lần xác nhận POST có CSRF để trình quét thư không dùng mất token. Sau thành công, token và hạn dùng về `NULL` theo schema thay vì chuỗi rỗng.
+- Batch khác lệnh mẫu: mặc định **không xóa**; cron phải có `--apply`. Bỏ qua cả tài khoản có lịch sử. Không cài lịch trong đợt nghiệm thu.
