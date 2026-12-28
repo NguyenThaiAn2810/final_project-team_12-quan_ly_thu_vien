@@ -42,6 +42,10 @@ try {
     foreach ([['A01','','User1234','login','Hãy nhập login id'],['A02','abc','User1234','login','Hãy nhập login id tối thiểu 4 ký tự'],['A03','admin001','','password','Hãy nhập password'],['A04','admin001','12345','password','Hãy nhập mật khẩu tối thiểu 6 ký tự']] as [$id,$login,$password,$field,$msg]) {
         [$s,$d]=loginAs($login,$password); check($id,$s===422 && ($d['errors'][$field]??'')===$msg);
     }
+    foreach (['' => 'Hãy nhập login id', 'abc' => 'Hãy nhập login id tối thiểu 4 ký tự'] as $email => $message) {
+        [$status, $data] = req('auth.php?action=login', 'POST', ['account_type'=>'user', 'email'=>$email, 'password'=>'User1234']);
+        check('A-user-min-'.strlen($email), $status === 422 && ($data['errors']['email'] ?? null) === $message);
+    }
     check('A05',loginAs('none@library.edu.vn','User1234')[0]===401);
     check('A06',loginAs('admin001','Wrong123')[0]===401);
     check('T01-types',loginAs([],42)[0]===422);

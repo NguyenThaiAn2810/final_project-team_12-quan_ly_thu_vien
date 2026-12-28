@@ -88,7 +88,7 @@ try {
     $input = values('main');
     check('R-validate-no-write', request('register_validate', $input)[0] === 200 && row($input['email']) === null);
     $input['role'] = 'admin'; $input['status'] = 1; $input['type'] = 2; $input['user_code'] = 'ADMIN';
-    [$status, $data] = request('register', $input);
+    [$status, $data] = request('register', $input, false, true);
     check('R-created', $status === 201);
     $registered = row($input['email']);
     if (!$registered) throw new RuntimeException('Registration failed; cannot continue flow.');
@@ -99,14 +99,19 @@ try {
     check('R-no-secret-response', array_keys($data['data']) === ['email'] && !str_contains(json_encode($data), $registered['activation_token']));
     check('R-no-auto-login', request('me', null, false, true, 'GET')[0] === 401);
     check('R-unactivated-login', request('login', ['login'=>$input['email'],'password'=>$input['password']])[0] === 403);
-    check('R-duplicate-email', request('register', $input)[0] === 422);
+    [$status, $data] = request('register', $input);
+    check('R-duplicate-email', $status === 422 && $data['errors']['email'] === 'Email đã được đăng ký.');
     $messages = mailbox('messages'); $delivered = null;
     foreach ($messages['messages'] ?? [] as $item) {
         if (($item['To'][0]['Address'] ?? '') === $input['email']) $delivered = mailbox('message/' . $item['ID']);
     }
-    check('R-smtp-delivery', $delivered !== null && str_contains($delivered['Text'] ?? '', '/activate?token=' . $registered['activation_token'])
+    check('R-smtp-delivery', $delivered !== null && ($delivered['Subject'] ?? '') === '[Quản lý thư viện] Kích hoạt tài khoản'
+        && str_contains($delivered['Text'] ?? '', $mailConfig['activation_url'].'?token='.$registered['activation_token'])
+        && str_contains($delivered['Text'], 'hiệu lực 24 giờ; quá hạn tài khoản sẽ bị xóa')
         && !str_contains($delivered['Text'] ?? '', $input['password']));
     check('R-activate-method', request('activate', null, false, false, 'GET')[0] === 405);
+    [$status, $data] = request('activate', ['token'=>null]);
+    check('R-missing-token', $status === 400 && $data['message'] === 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.');
     check('R-invalid-token', request('activate', ['token'=>'bad'])[0] === 400);
     check('R-unknown-token', request('activate', ['token'=>str_repeat('f',64)])[0] === 400);
     check('R-activation', request('activate', ['token'=>$registered['activation_token']])[0] === 200);
@@ -120,6 +125,11 @@ try {
 
     $input = values('avatar'); $input['avatar'] = new CURLFile($gif,'image/gif','avatar.gif');
     check('R-avatar-validation', request('register_validate', $input, true)[0] === 200);
+    $wideGif = $fixtureDir.'/wide.gif';
+    file_put_contents($wideGif, substr_replace(file_get_contents($gif), pack('v', 6001), 6, 2));
+    $wide = array_replace($input, ['avatar'=>new CURLFile($wideGif,'image/gif','wide.gif')]);
+    [$status, $data] = request('register_validate', $wide, true);
+    check('R-avatar-dimensions', $status === 422 && $data['errors']['avatar'] === 'Chiều rộng và chiều cao avatar không vượt quá 6000 px.');
     check('R-avatar-save', request('register', $input, true)[0] === 201);
     $withAvatar = row($input['email']);
     check('R-avatar-random-name', $withAvatar && preg_match('/^[a-f0-9]{32}\.gif$/D', $withAvatar['avatar']) === 1
@@ -145,12 +155,18 @@ try {
     file_put_contents($configPath, '<?php return ' . var_export($mailConfig, true) . ';');
     $input = values('mailfail'); $input['avatar'] = new CURLFile($gif,'image/gif','avatar.gif');
     $before = glob(dirname(__DIR__).'/final-api/web/avatar/*') ?: [];
-    check('R-smtp-failure', request('register', $input, true)[0] === 503);
+    [$status, $data] = request('register', $input, true);
+    check('R-smtp-failure', $status === 503 && $data['message'] === 'Không gửi được email kích hoạt, vui lòng thử lại sau.');
     check('R-smtp-failure-rollback', row($input['email']) === null && $before === (glob(dirname(__DIR__).'/final-api/web/avatar/*') ?: []));
     file_put_contents($configPath, $originalConfig);
 
     $input = values('spaces'); $input['password'] = $input['password_confirmation'] = ' Library@123 ';
     check('R-password-not-trimmed', request('register', $input)[0] === 201 && password_verify($input['password'], row($input['email'])['password']));
+    $input = values('unicode');
+    $input['password'] = $input['password_confirmation'] = str_repeat('ệ', 31).'1';
+    check('R-unicode-full', request('register', $input)[0] === 201
+        && password_verify($input['password'], row($input['email'])['password'])
+        && !password_verify(str_repeat('ệ',31).'2', row($input['email'])['password']));
     // Fresh session; 5 lần tạo tài khoản, lần 6 bị giới hạn.
     for ($i=0; $i<6; $i++) {
         $input = values('limit-'.$i);

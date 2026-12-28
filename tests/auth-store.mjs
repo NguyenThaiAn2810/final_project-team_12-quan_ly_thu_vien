@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { createServer } from '../final-frontend/node_modules/vite/dist/node/index.js';
 import { fileURLToPath } from 'node:url';
-const server = await createServer({ root: fileURLToPath(new URL('../final-frontend', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({
+  root: fileURLToPath(new URL('../final-frontend', import.meta.url)),
+  server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true },
+});
 const originalFetch = globalThis.fetch;
 let count = 0;
 let handler;

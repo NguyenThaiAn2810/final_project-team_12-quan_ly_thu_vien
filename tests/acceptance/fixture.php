@@ -7,6 +7,8 @@ if($command==='prepare') {
     if(file_exists($dir.'/db.php')) throw new RuntimeException('Acceptance config already exists; preserve it.');
     $port = getenv('ACCEPTANCE_DB_PORT') ?: '3307';
     if (!in_array($port, ['3307','3317'], true)) throw new RuntimeException('Invalid test port.');
+    $base = getenv('ACCEPTANCE_URL') ?: 'http://127.0.0.1:8080';
+    if (!preg_match('~^http://(127\.0\.0\.1|localhost):\d+$~D', $base)) throw new RuntimeException('Loopback only.');
     $pdo=new PDO("mysql:host=127.0.0.1;port=$port;charset=utf8mb4",'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
     $name='quan_ly_thu_vien_test_a_'.date('Ymd_His');
     $pdo->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -16,7 +18,9 @@ if($command==='prepare') {
     }
     $config=['host'=>'127.0.0.1','port'=>(int)$port,'name'=>$name,'username'=>'root','password'=>''];
     file_put_contents($dir.'/db.php','<?php return '.var_export($config,true).';');
-    file_put_contents($dir.'/mail.php',file_get_contents($root.'/final-api/app/common/mail.local.php.example'));
+    $mail = require $root.'/final-api/app/common/mail.local.php.example';
+    $mail['activation_url'] = $base.'/activate';
+    file_put_contents($dir.'/mail.php','<?php return '.var_export($mail,true).';');
     echo "Acceptance DB created; real local config unchanged.\n";exit;
 }
 require_once $root.'/final-api/app/common/db.php';$pdo=db();

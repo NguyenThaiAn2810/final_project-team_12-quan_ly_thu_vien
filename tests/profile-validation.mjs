@@ -10,6 +10,8 @@ const cases = [
   [{ current_password: 'Current123', password: 'Current123', password_confirmation: 'Current123' }, 'password', 'Mật khẩu mới phải khác mật khẩu hiện tại.'],
   [{ current_password: 'Current123', password: 'Changed123', password_confirmation: '' }, 'password_confirmation', 'Hãy nhập lại mật khẩu mới.'],
   [{ current_password: 'Current123', password: 'Changed123', password_confirmation: 'Other123' }, 'password_confirmation', 'Mật khẩu nhập lại không khớp.'],
+  [{ current_password: 'Current123', password: 'ệ'.repeat(31)+'1', password_confirmation: 'ệ'.repeat(31)+'1' }, null, null],
+  [{ current_password: 'Current123', password: 'ệ'.repeat(32)+'1', password_confirmation: 'ệ'.repeat(32)+'1' }, 'password', 'Mật khẩu từ 8 đến 32 ký tự.'],
 ];
 
 for (const [input, field, message] of cases) {

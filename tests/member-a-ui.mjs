@@ -5,7 +5,10 @@ import { createSSRApp } from '../final-frontend/node_modules/vue/index.mjs';
 import { renderToString } from '../final-frontend/node_modules/@vue/server-renderer/dist/server-renderer.esm-bundler.js';
 import { createRouter, createMemoryHistory } from '../final-frontend/node_modules/vue-router/dist/vue-router.mjs';
 import { fileURLToPath } from 'node:url';
-const server=await createServer({root:fileURLToPath(new URL('../final-frontend',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
+const server = await createServer({
+  root: fileURLToPath(new URL('../final-frontend', import.meta.url)),
+  server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true },
+});
 const original=globalThis.fetch;
 let account=null, networkError=false, calls=0;
 globalThis.fetch=async()=>{
@@ -27,6 +30,11 @@ try {
   account={role:'user',name:'Test'};await navigate('/admin','/login');console.log('ROUTER02 User → Admin denied: PASS');
   await navigate('/user/profile','/user/profile');console.log('ROUTER03 User → own profile: PASS');
   await navigate('/register','/user/profile');console.log('ROUTER09 logged-in reader registration → profile: PASS');
+  await navigate('/register/','/user/profile');
+  account=null;
+  await navigate('/books','/login');
+  await navigate('/books','/books');
+  console.log('ROUTER10 revoked session on public navigation; guest catalog remains accessible: PASS');
   account={role:'admin',login_id:'test'};await navigate('/user','/login');console.log('ROUTER04 Admin → User denied: PASS');
   await navigate('/admin/users/new','/admin/users/new');console.log('ROUTER05 Admin create reader: PASS');
   account=null;await navigate('/admin/categories/new','/login');console.log('ROUTER06 expired session on navigation: PASS');
