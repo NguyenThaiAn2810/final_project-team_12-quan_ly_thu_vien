@@ -23,6 +23,8 @@ try{
     $s=$pdo->prepare('SELECT RELEASE_LOCK(?)');$s->execute([$lock]);
     check('BATCH04',runBatch(['--apply','--dry-run','--id='.$ids['eligible']])[0]===1&&exists($ids['eligible']));
     check('BATCH05',runBatch(['--dry-run','--id='.$ids['eligible']])[0]===0&&exists($ids['eligible']));
+    $default = runBatch([]);
+    check('BATCH15', $default[0] === 0 && str_contains($default[1], 'dry-run matched') && exists($ids['eligible']));
     foreach(['active','recent','history']as$i=>$key){$r=runBatch(['--apply','--id='.$ids[$key]]);check('BATCH0'.($i+6),$r[0]===0&&str_contains($r[1],'deleted 0 users')&&exists($ids[$key]));}
     check('BATCH12',runBatch(['--apply','--id='.$ids['locked']])[0]===0 && exists($ids['locked']));
     check('BATCH13',is_file($dir.'/'.$avatar));

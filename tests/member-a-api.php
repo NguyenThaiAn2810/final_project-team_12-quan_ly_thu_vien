@@ -70,6 +70,13 @@ try {
     $bad=$create; $bad['user_code']='not valid!'; check('CREATE03','Mã sai định dạng','422',callApi('readers.php?action=create','POST',$bad)[0]===422);
     $bad=$create; $bad['type']='admin'; check('CREATE04','Phân loại giả','422',callApi('readers.php?action=create','POST',$bad)[0]===422);
     $bad=$create; $bad['description']=''; check('CREATE05','Mô tả trống','422',callApi('readers.php?action=create','POST',$bad)[0]===422);
+    $bad=$create; unset($bad['password']);
+    $missingPassword = callApi('readers.php?action=validate','POST',$bad);
+    check('CREATE10','Mật khẩu ban đầu trống','Hãy nhập mật khẩu ban đầu.',$missingPassword[0]===422
+        && ($missingPassword[1]['errors']['password']??'')==='Hãy nhập mật khẩu ban đầu.');
+    $lowercaseCreate = $create;
+    $lowercaseCreate['password'] = 'lowercase1';
+    check('CREATE11','No9 chữ thường + số','200',callApi('readers.php?action=validate','POST',$lowercaseCreate)[0]===200);
     check('CREATE06','Admin thêm bạn đọc thật','201',callApi('readers.php?action=create','POST',$create)[0]===201);
     $stmt=$pdo->prepare('SELECT id FROM users WHERE email=?');$stmt->execute([$create['email']]);$createdId=(int)$stmt->fetchColumn();$ids[]=$createdId;$created=userRow($createdId);$avatars[]=$created['avatar'];
     check('CREATE07','Tài khoản admin thêm','Active/type/code đúng', (int)$created['status']===1 && (int)$created['type']===1 && $created['user_code']===$create['user_code'] && $created['activation_token']===null);
@@ -84,18 +91,78 @@ try {
     check('SEARCH-order','Thứ tự','ID giảm dần',count($order)>1 && $order===$sorted);
     check('CREATE09','Login tài khoản mới','200',callApi('auth.php?action=login','POST',['login'=>$create['email'],'password'=>'Created@123'],'created')[0]===200);
 
+    $no10 = [
+        'name' => 'Bạn đọc No10 giữ nguyên',
+        'email' => $created['email'],
+        'type' => (string) $created['type'],
+        'user_code' => $created['user_code'],
+        'description' => $created['description'],
+        'password' => '',
+    ];
+    $no10Validate = callApi('readers.php?action=validate&id='.$createdId,'POST',$no10);
+    check('NO10-validate','Bỏ trống mật khẩu/ảnh','200',$no10Validate[0]===200
+        && ($no10Validate[1]['data']['has_new_password']??true)===false);
+    $no10Update = callApi('readers.php?action=update&id='.$createdId,'POST',$no10);
+    $no10Row = userRow($createdId);
+    check('NO10-keep','Giữ email/mật khẩu/avatar','200 + không đổi',$no10Update[0]===200
+        && password_verify('Created@123',$no10Row['password'])
+        && $no10Row['avatar']===$created['avatar']
+        && $no10Row['name']===$no10['name']);
+    $no10Changed = $no10;
+    $no10Changed['name'] = 'Bạn đọc No10 đã sửa';
+    $no10Changed['password'] = 'lowercase1';
+    $no10Changed['avatar'] = new CURLFile($gif,'image/gif','avatar.gif');
+    $no10ChangedResponse = callApi('readers.php?action=update&id='.$createdId,'POST',$no10Changed);
+    $no10ChangedRow = userRow($createdId);
+    $avatars[] = $no10ChangedRow['avatar'];
+    check('NO10-change','Đổi mật khẩu/ảnh','200 + đổi đúng',$no10ChangedResponse[0]===200
+        && password_verify('lowercase1',$no10ChangedRow['password'])
+        && $no10ChangedRow['avatar']!==$created['avatar']
+        && is_file(dirname(__DIR__).'/final-api/web/avatar/'.$no10ChangedRow['avatar'])
+        && !is_file(dirname(__DIR__).'/final-api/web/avatar/'.$created['avatar']));
+
     callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>'Start@123'],'user');
     check('PROFILE01','Admin đọc profile','403',callApi('profile.php')[0]===403);
     check('PROFILE02','User profile id của người khác','Chỉ trả chính mình',callApi('profile.php?id='.$other['id'],'GET',null,'user')[1]['data']['id']===$fixture['id']);
-    check('PROFILE03','Tên trống','422',callApi('profile.php','POST',['name'=>''],'user')[0]===422);
+    $emptyName = callApi('profile.php','POST',['name'=>''],'user');
+    $longName = callApi('profile.php','POST',['name'=>str_repeat('a',101)],'user');
+    check('PROFILE03','Tên trống','Hãy nhập họ và tên.',$emptyName[0]===422 && ($emptyName[1]['errors']['name']??'')==='Hãy nhập họ và tên.');
+    check('PROFILE24','Tên quá dài','Không nhập quá 100 ký tự.',$longName[0]===422 && ($longName[1]['errors']['name']??'')==='Không nhập quá 100 ký tự.');
     $malicious='<script>alert(1)</script>';
     $profileData=['name'=>$malicious,'id'=>$other['id'],'email'=>'attacker@example.test','type'=>'1','status'=>'2','avatar'=>new CURLFile($gif,'image/gif','avatar.gif')];
     check('PROFILE04','Đổi tên/avatar + id/email/role giả','200, chỉ chính mình',callApi('profile.php','POST',$profileData,'user')[0]===200);
     $updated=userRow($fixture['id']);$avatars[]=$updated['avatar'];
     check('PROFILE05','Field quyền/email không được sửa','Bất biến', $updated['email']===$fixture['email'] && (int)$updated['type']===2 && (int)$updated['status']===1 && userRow($other['id'])['name']==='Bạn đọc kiểm thử');
     check('PROFILE06','Header state','me tên mới',callApi('auth.php?action=me','GET',null,'user')[1]['data']['name']===$malicious);
+    $passwordCases = [
+        ['PROFILE16-current-empty', '', 'Changed@123', 'Changed@123', 'current_password', 'Hãy nhập mật khẩu hiện tại.'],
+        ['PROFILE17-current-wrong', 'Wrong@123', 'Changed@123', 'Changed@123', 'current_password', 'Mật khẩu hiện tại không đúng.'],
+        ['PROFILE18-new-empty', 'Start@123', '', '', 'password', 'Hãy nhập mật khẩu mới.'],
+        ['PROFILE19-new-length', 'Start@123', 'a1', 'a1', 'password', 'Mật khẩu từ 8 đến 32 ký tự.'],
+        ['PROFILE20-new-charset', 'Start@123', '12345678', '12345678', 'password', 'Mật khẩu phải có cả chữ và số.'],
+        ['PROFILE21-new-same', 'Start@123', 'Start@123', 'Start@123', 'password', 'Mật khẩu mới phải khác mật khẩu hiện tại.'],
+        ['PROFILE22-confirm-empty', 'Start@123', 'Changed@123', '', 'password_confirmation', 'Hãy nhập lại mật khẩu mới.'],
+        ['PROFILE23-confirm-mismatch', 'Start@123', 'Changed@123', 'Other@123', 'password_confirmation', 'Mật khẩu nhập lại không khớp.'],
+    ];
+    foreach ($passwordCases as [$case, $current, $password, $confirmation, $field, $expected]) {
+        $result = callApi('profile.php?action=change_password','POST',[
+            'current_password' => $current,
+            'password' => $password,
+            'password_confirmation' => $confirmation,
+        ],'user');
+        check($case,$field.' đúng thông báo',$expected,$result[0]===422 && ($result[1]['errors'][$field]??'')===$expected);
+    }
     $kept = callApi('profile.php','POST',['name'=>'Bạn đọc kiểm thử'],'user');
     check('PROFILE14','Không chọn ảnh mới','Giữ ảnh', $kept[0]===200 && $updated['avatar'] && userRow($fixture['id'])['avatar']===$updated['avatar']);
+    $lowercaseChange = callApi('profile.php?action=change_password','POST',[
+        'current_password'=>'Start@123','password'=>'lowercase1','password_confirmation'=>'lowercase1'
+    ],'user');
+    check('PROFILE25','Mật khẩu chữ thường + số','200',$lowercaseChange[0]===200);
+    check('PROFILE26','Đăng nhập mật khẩu chữ thường + số','200',
+        callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>'lowercase1'],'profile-lowercase')[0]===200);
+    check('PROFILE27','Khôi phục mật khẩu fixture','200',callApi('profile.php?action=change_password','POST',[
+        'current_password'=>'lowercase1','password'=>'Start@123','password_confirmation'=>'Start@123'
+    ],'user')[0]===200);
     $replaced = callApi('profile.php','POST',$profileData,'user');
     $avatars[] = $newAvatar = userRow($fixture['id'])['avatar'];
     clearstatcache();
@@ -121,7 +188,11 @@ try {
     check('FORGOT01','Email có/không tồn tại','Cùng thông báo', $known[0]===200 && $known[1]['message']===$unknown[1]['message'] && (int)userRow($fixture['id'])['reset_requested']===1);
     check('FORGOT05','Thời điểm yêu cầu','Đã lưu, chưa đổi hash',userRow($fixture['id'])['reset_requested_at']!==null
         && password_verify('Changed@123', userRow($fixture['id'])['password']));
-    check('FORGOT02','Email sai định dạng','422',callApi('auth.php?action=forgot_password','POST',['email'=>'bad'],'forgot')[0]===422);
+    $forgotEmpty = callApi('auth.php?action=forgot_password','POST',['email'=>''],'forgot-empty');
+    $forgotFormat = callApi('auth.php?action=forgot_password','POST',['email'=>'bad'],'forgot-format');
+    check('FORGOT06','Email trống','Hãy nhập email.',$forgotEmpty[0]===422 && ($forgotEmpty[1]['errors']['email']??'')==='Hãy nhập email.');
+    check('FORGOT07','Email sai định dạng','Email không đúng định dạng.',$forgotFormat[0]===422 && ($forgotFormat[1]['errors']['email']??'')==='Email không đúng định dạng.');
+    check('FORGOT02','Email sai định dạng','422',$forgotFormat[0]===422);
     check('FORGOT03','Email chưa kích hoạt','Không bật cờ',callApi('auth.php?action=forgot_password','POST',['email'=>$pending['email']],'forgot')[0]===200 && (int)userRow($pending['id'])['reset_requested']===0);
     callApi('auth.php?action=forgot_password','POST',['email'=>$fixture['email']],'forgot');
     callApi('auth.php?action=forgot_password','POST',['email'=>$fixture['email']],'forgot');

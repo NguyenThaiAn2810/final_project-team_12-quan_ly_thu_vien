@@ -6,8 +6,19 @@ const email=ref(''), message=ref(''), error=ref(''), busy=ref(false);
 async function submit() {
   if(busy.value) return;
   busy.value=true; error.value=''; message.value='';
+  const value = email.value.trim();
+  if (!value) {
+    error.value = 'Hãy nhập email.';
+    busy.value = false;
+    return;
+  }
+  if (value.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    error.value = 'Email không đúng định dạng.';
+    busy.value = false;
+    return;
+  }
   try {
-    const response=await api.post('/app/controller/auth.php?action=forgot_password',{email:email.value.trim()}, {skipUnauthorizedHandler:true,skipForbiddenHandler:true});
+    const response=await api.post('/app/controller/auth.php?action=forgot_password',{email:value}, {skipUnauthorizedHandler:true,skipForbiddenHandler:true});
     message.value=response.message;
   } catch(err) { error.value=err.errors?.email||err.message; }
   finally { busy.value=false; }

@@ -28,16 +28,20 @@ function validate_registration(array $input): array
     foreach ($required as $field => $message) {
         if (!isset($errors[$field]) && $values[$field] === '') $errors[$field] = $message;
     }
-    if (!isset($errors['email']) && (mb_strlen($values['email']) > 100 || !filter_var($values['email'], FILTER_VALIDATE_EMAIL))) {
-        $errors['email'] = 'Email phải đúng định dạng và không quá 100 ký tự.';
+    if (!isset($errors['email']) && mb_strlen($values['email']) > 100) {
+        $errors['email'] = 'Không nhập quá 100 ký tự.';
+    } elseif (!isset($errors['email']) && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Email không đúng định dạng.';
     }
-    if (!isset($errors['name']) && (mb_strlen($values['name']) > 100 || preg_match('/\p{C}/u', $values['name']))) {
-        $errors['name'] = 'Họ và tên không quá 100 ký tự và không chứa ký tự điều khiển.';
+    if (!isset($errors['name']) && mb_strlen($values['name']) > 100) {
+        $errors['name'] = 'Không nhập quá 100 ký tự.';
+    } elseif (!isset($errors['name']) && preg_match('/\p{C}/u', $values['name'])) {
+        $errors['name'] = 'Họ và tên không hợp lệ.';
     }
     $password = $values['password'];
     if (!isset($errors['password'])) {
         if (mb_strlen($password) < 8 || mb_strlen($password) > 32 || strlen($password) > 72 || preg_match('/\p{C}/u', $password)) {
-            $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự, tối đa 72 byte và không chứa ký tự điều khiển.';
+            $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
         } elseif (!preg_match('/\p{L}/u', $password) || !preg_match('/\p{Nd}/u', $password)) {
             $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
         }
@@ -65,7 +69,7 @@ function validate_registration_avatar(): ?array
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     $image = @getimagesize($file['tmp_name']);
     if (!isset($allowed[$ext]) || $allowed[$ext] !== $mime || $image === false || $image[0] > 6000 || $image[1] > 6000) {
-        throw $error('Avatar phải là ảnh jpg, jpeg, png hoặc gif hợp lệ (tối đa 6000 × 6000).');
+        throw $error('Avatar phải là ảnh jpg, jpeg, png hoặc gif.');
     }
     return ['tmp_name' => $file['tmp_name'], 'extension' => $ext];
 }

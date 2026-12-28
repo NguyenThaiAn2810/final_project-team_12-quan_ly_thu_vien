@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import { avatarError, readerErrors } from '@/services/readerValidation';
+import { avatarError, readerAdminErrors } from '@/services/readerValidation';
 import ReaderFields from '@/components/ReaderFields.vue';
 import api from '@/services/api';
 const form=reactive({name:'',type:'',user_code:'',email:'',password:'',description:''});
@@ -11,10 +11,7 @@ onBeforeUnmount(()=>{ if(preview.value) URL.revokeObjectURL(preview.value); form
 async function submit() {
   if (busy.value || step.value === 3) return;
   message.value = '';
-  const issues = readerErrors(form);
-  if (!['1','2'].includes(form.type)) issues.type = 'Hãy chọn phân loại.';
-  if (!/^[a-zA-Z0-9]{1,10}$/.test(form.user_code)) issues.user_code = 'Mã phải gồm 1–10 ký tự chữ hoặc số tiếng Anh.';
-  if (!form.description.trim() || Array.from(form.description).length > 1000) issues.description = 'Hãy nhập mô tả chi tiết, tối đa 1000 ký tự.';
+  const issues = readerAdminErrors(form);
   const fileError = avatar.value ? avatarError(avatar.value) : 'Hãy chọn avatar.';
   if (fileError) issues.avatar = fileError;
   errors.value = issues;

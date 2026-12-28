@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, reactive, ref } from 'vue';
 import api from '@/services/api';
-import { passwordError } from '@/services/readerValidation';
+import { profilePasswordErrors } from '@/services/readerValidation';
 import { setAccount } from '@/stores/auth';
 const profile=ref(null),name=ref(''),avatar=ref(null),preview=ref(''),busy=ref(false),error=ref(''),message=ref(''),errors=ref({});
 const avatarInput = ref(null);
@@ -18,11 +18,7 @@ async function save(action) {
   try {
     let data;
     if(action==='change_password') {
-      const problem = passwordError(passwords.password);
-      if (problem) errors.value.password = problem;
-      if (!passwords.current_password) errors.value.current_password = 'Hãy nhập mật khẩu hiện tại.';
-      else if (passwords.password === passwords.current_password) errors.value.password = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
-      if (passwords.password_confirmation !== passwords.password) errors.value.password_confirmation = 'Mật khẩu nhập lại không khớp.';
+      errors.value = profilePasswordErrors(passwords);
       if (Object.keys(errors.value).length) return;
       data={...passwords};
     }
