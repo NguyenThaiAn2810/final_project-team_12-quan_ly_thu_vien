@@ -26,7 +26,7 @@ async function submit() {
   try {
     const response=await api.post(`/app/controller/readers.php?action=${step.value===1?'validate':'create'}`,data);
     if(step.value===1) {
-      for (const key of ['name', 'email', 'description']) form[key] = form[key].trim();
+      for (const key of ['name', 'email', 'user_code', 'description']) form[key] = form[key].trim();
       step.value=2;
     }
     else { step.value=3; message.value=response.message; form.password=''; }
@@ -37,7 +37,27 @@ async function submit() {
 <template>
   <section class="card" style="max-width:740px;margin:0 auto"><div class="page-head"><div><h1 class="page-title">Thêm bạn đọc</h1><p class="page-subtitle">{{ ['Nhập thông tin','Xác nhận thông tin','Hoàn tất'][step-1] }} · Bước {{ step }}/3</p></div><RouterLink to="/admin/users">Danh sách bạn đọc</RouterLink></div>
     <p v-if="message" :class="['alert',step===3?'alert-success':'alert-error']" role="status">{{ message }}</p>
-    <form v-if="step<3" ref="formElement" novalidate @submit.prevent="submit"><fieldset :disabled="busy" style="border:0;padding:0;margin:0;min-width:0"><div v-show="step===1"><ReaderFields :form="form" :errors="errors" @avatar="choose" /></div><dl v-if="step===2" class="reader-summary"><template v-for="[key,label] in [['name','Họ tên'],['email','Email'],['user_code','Mã SV / GV'],['type','Phân loại'],['description','Mô tả']]" :key="key"><dt>{{ label }}</dt><dd>{{ key==='type'?(Number(form.type)===1?'Giáo viên':'Sinh viên'):form[key] }}</dd></template><dt>Mật khẩu</dt><dd>••••••••</dd></dl><img v-if="preview" :src="preview" alt="Ảnh đại diện đã chọn" style="width:72px;height:72px;object-fit:cover;border-radius:50%;margin-bottom:16px" /><p v-if="step===2" class="alert alert-info">Tài khoản được kích hoạt ngay. Thủ thư thông báo mật khẩu ban đầu trực tiếp cho bạn đọc.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button v-if="step===2" class="btn" type="button" @click="step=1">Sửa lại</button><button class="btn btn-primary">{{ busy?'Đang xử lý…':step===1?'Xác nhận':'Đăng ký bạn đọc' }}</button></div></fieldset></form><RouterLink v-else class="btn btn-primary" to="/admin">Trở về trang chủ</RouterLink>
+    <form v-if="step<3" ref="formElement" novalidate @submit.prevent="submit">
+      <fieldset :disabled="busy" style="border:0;padding:0;margin:0;min-width:0">
+        <div v-show="step===1"><ReaderFields :form="form" :errors="errors" @avatar="choose" /></div>
+        <dl v-if="step===2" class="reader-summary">
+          <dt>Họ và tên</dt><dd>{{ form.name }}</dd>
+          <dt>Phân loại</dt><dd>{{ Number(form.type)===1 ? 'Giáo viên' : 'Sinh viên' }}</dd>
+          <dt>Mã người dùng</dt><dd>{{ form.user_code }}</dd>
+          <dt>Email</dt><dd>{{ form.email }}</dd>
+          <dt>Mật khẩu ban đầu</dt><dd>••••••••</dd>
+          <dt>Mô tả chi tiết</dt><dd>{{ form.description }}</dd>
+          <dt>Ảnh đại diện</dt><dd>{{ avatar.name }}</dd>
+        </dl>
+        <img v-if="preview" :src="preview" alt="Ảnh đại diện đã chọn" style="width:72px;height:72px;object-fit:cover;border-radius:50%;margin-bottom:16px" />
+        <p v-if="step===2" class="alert alert-info">Tài khoản được kích hoạt ngay. Thủ thư thông báo mật khẩu ban đầu trực tiếp cho bạn đọc.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button v-if="step===2" class="btn" type="button" @click="step=1">Sửa lại</button>
+          <button class="btn btn-primary">{{ busy ? 'Đang xử lý...' : step===1 ? 'Xác nhận' : 'Đăng ký bạn đọc' }}</button>
+        </div>
+      </fieldset>
+    </form>
+    <RouterLink v-else class="btn btn-primary" to="/admin">Trở về trang chủ</RouterLink>
   </section>
 </template>
 <style scoped>.reader-summary dt{color:var(--text-muted);font-size:12px}.reader-summary dd{margin:4px 0 18px;white-space:pre-wrap;overflow-wrap:anywhere}</style>

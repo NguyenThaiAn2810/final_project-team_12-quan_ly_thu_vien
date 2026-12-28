@@ -12,10 +12,10 @@ const props = defineProps({
 defineEmits(['avatar']);
 
 const fields = computed(() => [
-  ['name', 'Họ và tên', 'text', true, 100],
-  ['user_code', 'Mã SV / GV', 'text', true, 10],
-  ['email', 'Email', 'email', true, 100],
-  ['password', props.isEdit ? 'Mật khẩu mới' : 'Mật khẩu ban đầu', 'password', !props.isEdit, 32],
+  ['name', 'Họ và tên', 'text', true],
+  ['user_code', 'Mã SV / GV', 'text', true],
+  ['email', 'Email', 'email', true],
+  ['password', props.isEdit ? 'Mật khẩu mới' : 'Mật khẩu ban đầu', 'password', !props.isEdit],
 ]);
 
 const existingAvatarUrl = computed(() => {
@@ -25,7 +25,7 @@ const existingAvatarUrl = computed(() => {
 </script>
 
 <template>
-  <template v-for="[key, label, type, required, max] in fields" :key="key">
+  <template v-for="[key, label, type, required] in fields" :key="key">
     <div class="field-group">
       <label class="field-label" :for="'reader-' + key">
         {{ label }} <span v-if="required" class="req">*</span>
@@ -36,7 +36,6 @@ const existingAvatarUrl = computed(() => {
         class="input"
         :class="{ 'has-error': Boolean(errors[key]) }"
         :type="type"
-        :maxlength="max"
         :autocomplete="key === 'password' ? 'new-password' : 'off'"
         :aria-invalid="!!errors[key]"
         :aria-describedby="'reader-error-' + key"
@@ -51,21 +50,15 @@ const existingAvatarUrl = computed(() => {
       </span>
     </div>
 
-    <div v-if="key === 'name'" class="field-group">
-      <label for="reader-form-type" class="field-label">Phân loại <span class="req">*</span></label>
-      <select
-        id="reader-form-type"
-        v-model="form.type"
-        class="select"
-        :class="{ 'has-error': Boolean(errors.type) }"
-        :aria-invalid="!!errors.type"
-      >
-        <option value="">Chọn phân loại</option>
-        <option value="1">Giáo viên</option>
-        <option value="2">Sinh viên</option>
-      </select>
-      <span class="field-error">{{ errors.type }}</span>
-    </div>
+    <fieldset v-if="key === 'name'" id="reader-form-type" class="field-group reader-type">
+      <legend class="field-label">Phân loại <span class="req">*</span></legend>
+      <label v-for="(option, i) in ['Giáo viên', 'Sinh viên']" :key="option">
+        <input v-model="form.type" type="radio" name="reader-type" :value="String(i + 1)"
+          :aria-invalid="!!errors.type" aria-describedby="reader-error-type" />
+        {{ option }}
+      </label>
+      <span id="reader-error-type" class="field-error">{{ errors.type }}</span>
+    </fieldset>
   </template>
 
   <div class="field-group">
@@ -78,7 +71,6 @@ const existingAvatarUrl = computed(() => {
       class="input"
       :class="{ 'has-error': Boolean(errors.description) }"
       style="height: 100px; padding: 10px"
-      maxlength="1000"
       :aria-invalid="!!errors.description"
     ></textarea>
     <span class="field-hint">Tối đa 1000 ký tự.</span>
@@ -100,6 +92,7 @@ const existingAvatarUrl = computed(() => {
     <input
       id="reader-avatar"
       type="file"
+      style="max-width:100%"
       accept=".jpg,.jpeg,.png,.gif"
       :aria-invalid="!!errors.avatar"
       @change="$emit('avatar', $event.target.files?.[0] || null)"
@@ -111,3 +104,9 @@ const existingAvatarUrl = computed(() => {
     <span class="field-error">{{ errors.avatar }}</span>
   </div>
 </template>
+
+<style scoped>
+.reader-type { border: 0; padding: 0; min-width: 0; }
+.reader-type label { display: inline-flex; align-items: center; gap: 6px; margin-right: 20px; }
+.reader-type input { accent-color: var(--primary); }
+</style>
