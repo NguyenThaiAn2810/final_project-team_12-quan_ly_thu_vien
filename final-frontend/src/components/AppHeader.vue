@@ -93,7 +93,12 @@ onBeforeUnmount(() => {
 
         <nav v-else-if="role === 'user'" class="main-nav" aria-label="Điều hướng bạn đọc">
           <RouterLink to="/user">Trang chủ</RouterLink>
+          <RouterLink to="/books">Tra cứu sách</RouterLink>
           <RouterLink to="/user/profile">Hồ sơ</RouterLink>
+        </nav>
+
+        <nav v-else class="main-nav" aria-label="Điều hướng công khai">
+          <RouterLink to="/books">Tra cứu sách</RouterLink>
         </nav>
       </div>
 

@@ -8,9 +8,10 @@ import { RouterLink } from 'vue-router';
       Chào mừng bạn đến thư viện. Việc mượn và trả sách được thực hiện tại quầy thủ thư.
     </p>
     <div class="reader-menu">
+      <RouterLink class="profile-tile" to="/books"><h2>Tra cứu sách</h2><p>Tìm sách, lọc sách còn và xem ngày dự kiến có lại</p></RouterLink>
       <RouterLink class="profile-tile" to="/user/profile"><h2>Hồ sơ cá nhân</h2><p>Cập nhật họ tên, ảnh đại diện và đổi mật khẩu</p></RouterLink>
-      <article v-for="item in ['Tra cứu sách', 'Sách của tôi']" :key="item" aria-disabled="true">
-        <h2>{{ item }}</h2><p>Chức năng sẽ có ở mốc T5.</p>
+      <article aria-disabled="true">
+        <h2>Sách của tôi</h2><p>Chức năng sẽ có ở mốc T5.</p>
       </article>
     </div>
   </section>
