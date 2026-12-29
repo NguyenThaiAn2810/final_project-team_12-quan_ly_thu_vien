@@ -14,8 +14,6 @@ final-api/app/common/db.local.php
 final-api/app/common/mail.local.php
 final-api/web/avatar/*
 !final-api/web/avatar/.gitkeep
-final-api/web/cover/*
-!final-api/web/cover/.gitkeep
 
 # Logs & temp files
 .runtime/
