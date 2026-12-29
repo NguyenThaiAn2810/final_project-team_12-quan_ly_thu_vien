@@ -130,13 +130,6 @@ async function request(method, path, options = {}) {
   return payload;
 }
 
-export function bookCoverUrl(filename) {
-  if (!filename) {
-    return '';
-  }
-  return `${API_BASE_URL}/web/cover/${encodeURIComponent(filename)}`;
-}
-
 export const api = {
   get(path, params = null, options = {}) {
     return request('GET', path, { ...options, params });

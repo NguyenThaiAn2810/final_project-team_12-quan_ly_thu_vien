@@ -108,43 +108,12 @@ class CategoryController
     }
 
     /**
-     * No3 / No4 (Bước 1 -> Bước 2): Kiểm tra dữ liệu phía PHP trước khi sang màn hình Xác nhận.
+     * No3 (Bước 1 -> Bước 2): Kiểm tra dữ liệu phía PHP trước khi sang màn hình Xác nhận.
      */
-    public function validateOnly(array $input, ?int $excludeId = null): void
+    public function validateOnly(array $input): void
     {
-        if ($excludeId !== null && $this->model->find($excludeId) === null) {
-            throw new ApiException(404, 'Không tìm thấy thể loại.');
-        }
-        $validated = validate_category_input($input, $this->model, $excludeId);
+        $validated = validate_category_input($input, $this->model);
         json_response(true, 'Dữ liệu hợp lệ.', $validated);
-    }
-
-    /**
-     * No4 (Bước 2 -> Bước 3): Kiểm tra lại toàn bộ điều kiện (gồm không trùng) rồi UPDATE.
-     */
-    public function update(int $id, array $input): void
-    {
-        if ($this->model->find($id) === null) {
-            throw new ApiException(404, 'Không tìm thấy thể loại.');
-        }
-
-        $validated = validate_category_input($input, $this->model, $id);
-
-        try {
-            $updated = $this->model->update($id, $validated);
-        } catch (PDOException $exception) {
-            if ($exception->getCode() === '23000') {
-                validate_category_input($validated, $this->model, $id);
-                throw new ApiException(409, 'Mã hoặc tên thể loại đã tồn tại.');
-            }
-            throw $exception;
-        }
-
-        if ($updated === null) {
-            throw new ApiException(404, 'Không tìm thấy thể loại.');
-        }
-
-        json_response(true, 'Bạn đã cập nhật thành công thể loại.', $updated);
     }
 
     /**
@@ -210,11 +179,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     if ($method === 'DELETE' && $id === null) {
         throw new ApiException(422, 'Thiếu mã ID thể loại cần xóa.', ['id' => 'Vui lòng truyền tham số id.']);
     }
-    if ($method === 'POST' && $id !== null && !in_array($action, ['validate', 'update'], true)) {
+    if ($method === 'POST' && $id !== null && $action !== 'update') {
         throw new ApiException(400, 'Tạo mới thể loại không nhận tham số id trên URL.');
-    }
-    if ($method === 'POST' && $action === 'update' && $id === null) {
-        throw new ApiException(422, 'Thiếu mã ID thể loại cần sửa.', ['id' => 'Vui lòng truyền tham số id.']);
     }
     if ($method === 'PUT' && $id === null) {
         throw new ApiException(422, 'Thiếu mã ID thể loại cần sửa.', ['id' => 'Vui lòng truyền tham số id.']);
@@ -225,9 +191,6 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     switch ($method) {
         case 'GET':
-            if ($action === 'options') {
-                json_response(true, 'Tải danh sách thể loại thành công.', ['items' => $categoryModel->listOptions()]);
-            }
             if ($id !== null) {
                 $controller->show($id);
                 break;
@@ -237,15 +200,29 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         case 'POST':
             $body = read_json_body();
             if ($action === 'validate') {
-                $controller->validateOnly($body, $id);
-            } elseif ($action === 'update') {
-                $controller->update($id, $body);
+                $controller->validateOnly($body);
+            } elseif ($action === 'update' && $id !== null) {
+                $validated = validate_category_input($body, $categoryModel, $id);
+                $updated = $categoryModel->update($id, $validated);
+                if ($updated === null) throw new ApiException(404, 'Không tìm thấy thể loại.');
+                json_response(true, 'Đã cập nhật thể loại thành công.', $updated);
             } else {
                 $controller->store($body);
             }
             break;
         case 'PUT':
-            $controller->update($id, read_json_body());
+            $body = read_json_body();
+            $validated = validate_category_input($body, $categoryModel, $id);
+            try {
+                $updated = $categoryModel->update($id, $validated);
+            } catch (PDOException $exception) {
+                if ($exception->getCode() === '23000') {
+                    throw new ApiException(409, 'Mã hoặc tên thể loại đã tồn tại.');
+                }
+                throw $exception;
+            }
+            if ($updated === null) throw new ApiException(404, 'Không tìm thấy thể loại.');
+            json_response(true, 'Đã cập nhật thể loại thành công.', $updated);
             break;
         case 'DELETE':
             $controller->destroy($id);
