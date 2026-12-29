@@ -9,7 +9,8 @@ async function submit() {
   error.value = message.value = requestError.value = '';
   const value = email.value.trim();
   if (!value) error.value = 'Hãy nhập email.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) error.value = 'Email không đúng định dạng.';
+  else if (Array.from(value).length > 100) error.value = 'Không nhập quá 100 ký tự.';
+  // Cú pháp email do PHP kiểm tra để không loại nhầm local-part trong dấu nháy.
   if (error.value) return;
   busy.value = true;
   try {

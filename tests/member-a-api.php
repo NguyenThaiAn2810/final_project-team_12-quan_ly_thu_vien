@@ -140,6 +140,11 @@ try {
             $status===422 && ($data['errors']['email']??'')==='Email đã được đăng ký.'
             && ($data['errors']['user_code']??'')==='ID đã tồn tại.' && userRow($createdId)===$no10Row);
     }
+    $quoted = array_replace($no10, ['email'=>'"'.$prefix.'@reader"@example.test']);
+    check('NO10-quoted-email','Email local-part trong dấu nháy','Validate và update giữ đúng email hợp lệ',
+        callApi('readers.php?action=validate&id='.$createdId,'POST',$quoted)[0]===200
+        && callApi('readers.php?action=update&id='.$createdId,'POST',$quoted)[0]===200
+        && userRow($createdId)['email']===$quoted['email']);
     $wide = array_replace($no10, ['password'=>str_repeat('ệ',31).'1']);
     check('NO10-unicode','Đổi sang mật khẩu Unicode dài 32 ký tự','Hash không cắt đuôi',
         callApi('readers.php?action=update&id='.$createdId,'POST',$wide)[0]===200
@@ -161,6 +166,20 @@ try {
     callApi('auth.php?action=login','POST',['login'=>$fixture['email'],'password'=>'Start@123'],'user');
     check('PROFILE01','Admin đọc profile','403',callApi('profile.php')[0]===403);
     check('PROFILE02','User profile id của người khác','Chỉ trả chính mình',callApi('profile.php?id='.$other['id'],'GET',null,'user')[1]['data']['id']===$fixture['id']);
+    require_once dirname(__DIR__).'/final-api/app/common/api.php';
+    require_once dirname(__DIR__).'/final-api/app/common/reader.php';
+    require_once dirname(__DIR__).'/final-api/app/model/reader.php';
+    $lockedProfile = fixture('profile-locked',2);
+    foreach (['missing'=>0, 'pending'=>$pending['id'], 'locked'=>$lockedProfile['id']] as $case=>$invalidId) {
+        $rejected = false;
+        try {
+            (new ReaderModel($pdo))->updateProfile($invalidId, 'Không được lưu', ['tmp_name'=>$gif,'extension'=>'gif']);
+        } catch (ApiException $error) {
+            $rejected = $error->status === 401;
+        }
+        check('PROFILE-reject-'.$case,'Hồ sơ không hoạt động trước khi lưu ảnh','401, rollback, tệp nguồn còn nguyên',
+            $rejected && !$pdo->inTransaction() && is_file($gif));
+    }
     $emptyName = callApi('profile.php','POST',['name'=>''],'user');
     $longName = callApi('profile.php','POST',['name'=>str_repeat('a',101)],'user');
     check('PROFILE03','Tên trống','Hãy nhập họ và tên.',$emptyName[0]===422 && ($emptyName[1]['errors']['name']??'')==='Hãy nhập họ và tên.');
@@ -239,10 +258,20 @@ try {
     $forgotFormat = callApi('auth.php?action=forgot_password','POST',['email'=>'bad'],'forgot-format');
     check('FORGOT06','Email trống','Hãy nhập email.',$forgotEmpty[0]===422 && ($forgotEmpty[1]['errors']['email']??'')==='Hãy nhập email.');
     check('FORGOT07','Email sai định dạng','Email không đúng định dạng.',$forgotFormat[0]===422 && ($forgotFormat[1]['errors']['email']??'')==='Email không đúng định dạng.');
-    $longEmail = str_repeat('a',60).'@'.str_repeat('b',45).'.test';
+    $boundaryEmail = str_repeat('a',60).'@'.str_repeat('b',34).'.test';
+    $boundaryForgot = callApi('auth.php?action=forgot_password','POST',['email'=>' '.$boundaryEmail.' '],'forgot-boundary');
+    check('FORGOT-boundary','Email đúng 100 ký tự sau trim','Cùng thông báo với email tồn tại',
+        $boundaryForgot[0]===200 && $boundaryForgot[1]['message']===$known[1]['message']);
+    $longEmail = str_repeat('a',60).'@'.str_repeat('b',35).'.test';
     $longForgot = callApi('auth.php?action=forgot_password','POST',['email'=>$longEmail],'forgot-long');
-    check('FORGOT02','Email hợp lệ dài hơn cột DB hoặc bị khóa','Cùng thông báo với email tồn tại',
-        $longForgot[0]===200 && $longForgot[1]['message']===$known[1]['message'] && $lockedForgot[1]['message']===$known[1]['message']);
+    check('FORGOT02','Email 101 ký tự đúng định dạng','422 tại trường email',
+        $longForgot[0]===422 && ($longForgot[1]['errors']['email']??'')==='Không nhập quá 100 ký tự.');
+    for ($attempt=0; $attempt<6; $attempt++) {
+        $invalidForgot = callApi('auth.php?action=forgot_password','POST',['email'=>$longEmail],'forgot-invalid');
+    }
+    check('FORGOT-invalid-quota','Email quá dài không tiêu tốn hạn mức','Sau sáu lần sai vẫn nhận yêu cầu hợp lệ',
+        $invalidForgot[0]===422
+        && callApi('auth.php?action=forgot_password','POST',['email'=>$boundaryEmail],'forgot-invalid')[0]===200);
     check('FORGOT03','Email chưa kích hoạt','Không bật cờ',callApi('auth.php?action=forgot_password','POST',['email'=>$pending['email']],'forgot')[0]===200 && (int)userRow($pending['id'])['reset_requested']===0);
     $pdo->prepare('UPDATE users SET reset_requested_at=NOW()-INTERVAL 1 HOUR WHERE id=?')->execute([$fixture['id']]);
     $previous = userRow($fixture['id'])['reset_requested_at'];

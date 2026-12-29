@@ -212,9 +212,9 @@ class ReaderModel
         $new = null;
         $this->connection->beginTransaction();
         try {
-            $new = store_reader_avatar($avatar);
             $stmt=$this->connection->prepare('SELECT avatar FROM users WHERE id=? AND status=1 FOR UPDATE'); $stmt->execute([$id]); $old=$stmt->fetch();
             if(!$old) throw new ApiException(401,'Phiên không còn hợp lệ.');
+            $new = store_reader_avatar($avatar);
             $stmt=$this->connection->prepare('UPDATE users SET name=:name,avatar=:avatar WHERE id=:id');
             $stmt->execute(['name'=>$name,'avatar'=>$new??$old['avatar'],'id'=>$id]); $this->connection->commit();
         } catch(Throwable $error) { if($this->connection->inTransaction()) $this->connection->rollBack(); delete_registration_avatar($new); throw $error; }

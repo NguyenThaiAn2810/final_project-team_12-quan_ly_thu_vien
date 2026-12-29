@@ -222,6 +222,24 @@ async function mailFor(address) {
       await page.getByRole('link', {name:'Xem danh sách bạn đọc'}).click();
       await searchCreated();
       await expect(page.locator('tbody tr')).toContainText('Bạn đọc E2E đã sửa');
+      const readerData = (await (await api(context, 'readers.php?id=' + before.id)).json()).data;
+      const quotedEmail = `"created-${run}@reader"@acceptance.test`;
+      assert.equal((await api(context, 'readers.php?action=update&id=' + before.id, 'POST',
+        { ...readerData, email: quotedEmail, password: '' })).status(), 200);
+      await page.goto(`${base}/admin/users/${before.id}/edit`);
+      await expect(page.locator('#reader-email')).toHaveValue(quotedEmail);
+      await page.locator('#reader-name').fill('Bạn đọc E2E email hợp lệ');
+      await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+      await expect(page.locator('.review-list')).toContainText(quotedEmail);
+      await page.getByRole('button', { name: 'Cập nhật', exact: true }).click();
+      await expect(page.locator('.done-title')).toHaveText('Bạn đã cập nhật thành công người dùng.');
+      const quotedReader = (await (await api(context, 'readers.php?id=' + before.id)).json()).data;
+      assert.equal(quotedReader.email, quotedEmail);
+      assert.equal(quotedReader.name, 'Bạn đọc E2E email hợp lệ');
+      assert.equal((await api(context, 'readers.php?action=update&id=' + before.id, 'POST',
+        { ...readerData, password: '' })).status(), 200);
+      await page.goto(base + '/admin/users');
+      await searchCreated();
       await login(reader, createdEmail, initialPassword);
       await expect(reader.locator('.acc-name')).toHaveText('Bạn đọc E2E đã sửa');
     });
@@ -387,6 +405,13 @@ async function mailFor(address) {
       await page.locator('#forgot-email').fill('invalid');
       await send.click();
       await expect(page.locator('#forgot-error')).toHaveText('Email không đúng định dạng.');
+      const boundaryEmail = 'a'.repeat(60) + '@' + 'b'.repeat(34) + '.test';
+      await page.locator('#forgot-email').fill(boundaryEmail.replace('.test', 'b.test'));
+      await send.click();
+      await expect(page.locator('#forgot-error')).toHaveText('Không nhập quá 100 ký tự.');
+      await page.locator('#forgot-email').fill(boundaryEmail);
+      await send.click();
+      await expect(page.getByRole('status')).toContainText('Đã ghi nhận yêu cầu');
       await page.locator('#forgot-email').fill(email); await send.click(); await expect(page.getByRole('status')).toContainText('Đã ghi nhận yêu cầu');
       await login(page, 'admin001', 'Admin123'); await page.goto(base + '/admin/users'); await page.locator('#reader-query').fill(email); await page.locator('input[type=checkbox]').check(); await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click(); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText(email); await expect(page.getByRole('button', { name: 'Reset mật khẩu', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Reset mật khẩu', exact: true }).click();

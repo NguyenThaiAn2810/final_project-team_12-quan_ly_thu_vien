@@ -24,7 +24,7 @@ export function readerErrors(form) {
   else if (/\p{C}/u.test(name)) errors.name = 'Họ và tên không hợp lệ.';
   if (!email) errors.email = 'Hãy nhập email.';
   else if (Array.from(email).length > 100) errors.email = 'Không nhập quá 100 ký tự.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Email không đúng định dạng.';
+  // PHP FILTER_VALIDATE_EMAIL kiểm tra cú pháp, kể cả local-part trong dấu nháy.
   const password = passwordError(String(form.password ?? ''));
   if (password) errors.password = password;
   return errors;

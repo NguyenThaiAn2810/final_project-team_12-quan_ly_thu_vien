@@ -68,6 +68,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
                 throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Hãy nhập email.']);
             }
             $email = trim($email);
+            if (mb_strlen($email, 'UTF-8') > 100) {
+                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Không nhập quá 100 ký tự.']);
+            }
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Email không đúng định dạng.']);
             }
