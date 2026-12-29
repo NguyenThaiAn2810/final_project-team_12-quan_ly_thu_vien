@@ -32,11 +32,11 @@ function validate_login(array $input): array
     } else {
         $value = trim($value);
         if ($value === '') {
-            $errors[$field] = $field === 'email' ? 'Hãy nhập email' : 'Hãy nhập login id';
+            $errors[$field] = 'Hãy nhập login id';
+        } elseif (mb_strlen($value, 'UTF-8') < 4) {
+            $errors[$field] = 'Hãy nhập login id tối thiểu 4 ký tự';
         } elseif ($field === 'email' && (!filter_var($value, FILTER_VALIDATE_EMAIL) || mb_strlen($value, 'UTF-8') > 100)) {
             $errors[$field] = 'Hãy nhập email đúng định dạng, tối đa 100 ký tự.';
-        } elseif ($field !== 'email' && mb_strlen($value, 'UTF-8') < 4) {
-            $errors[$field] = 'Hãy nhập login id tối thiểu 4 ký tự';
         }
     }
 
@@ -64,8 +64,15 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
             require_once __DIR__ . '/../model/reader.php';
             $input = read_json_body();
             $email = $input['email'] ?? '';
-            if (!is_string($email) || strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Hãy nhập email đúng định dạng, tối đa 100 ký tự.']);
+            if (!is_string($email) || trim($email) === '') {
+                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Hãy nhập email.']);
+            }
+            $email = trim($email);
+            if (mb_strlen($email, 'UTF-8') > 100) {
+                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Không nhập quá 100 ký tự.']);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new ApiException(422, 'Vui lòng kiểm tra email.', ['email' => 'Email không đúng định dạng.']);
             }
             $attempts = array_values(array_filter($_SESSION['forgot_attempts'] ?? [], fn($time) => $time > time() - 600));
             if (count($attempts) >= 5) throw new ApiException(429, 'Vui lòng thử lại sau.');

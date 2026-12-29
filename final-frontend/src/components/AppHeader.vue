@@ -44,7 +44,7 @@ async function handleLogout() {
     menuOpen.value = false;
     await router.replace('/login');
   } catch (err) {
-    logoutError.value = err.message || 'Chưa thể đăng xuất. Vui lòng thử lại.';
+    logoutError.value = !err.status || err.status >= 500 ? 'Chưa thể đăng xuất. Vui lòng thử lại.' : err.message;
   } finally {
     loggingOut.value = false;
   }
@@ -229,6 +229,11 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
+.header-right {
+  margin-left: auto;
+  max-width: 100%;
+}
+
 .acc {
   position: relative;
 }
@@ -269,6 +274,10 @@ onBeforeUnmount(() => {
 }
 
 .acc-name {
+  max-width: min(220px, 52vw);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 13.5px;
   font-weight: 600;
 }

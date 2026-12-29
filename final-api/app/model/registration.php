@@ -17,7 +17,7 @@ class RegistrationModel
         $newAvatar = null;
         $oldAvatar = null;
         // Hash trước transaction để tránh giữ lock trong lúc tính hash.
-        $hash = password_hash($input['password'], PASSWORD_DEFAULT);
+        $hash = password_hash($input['password'], PASSWORD_ARGON2ID);
         $token = bin2hex(random_bytes(32));
         $this->connection->beginTransaction();
         try {
@@ -49,8 +49,8 @@ class RegistrationModel
         } catch (Throwable $error) {
             if ($this->connection->inTransaction()) $this->connection->rollBack();
             delete_registration_avatar($newAvatar);
-            if ($error instanceof PDOException && $error->getCode() === '23000') {
-                throw new ApiException(422, 'Không thể đăng ký email này.', ['email' => 'Email đã được đăng ký hoặc không thể đăng ký lại.']);
+            if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
+                throw new ApiException(422, 'Vui lòng kiểm tra thông tin đăng ký.', ['email' => 'Email đã được đăng ký.']);
             }
             throw $error;
         }

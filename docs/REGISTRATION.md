@@ -1,16 +1,16 @@
 # Đăng ký bạn đọc và kích hoạt email
 
-> Nghiệm thu cập nhật: [acceptance-report.md](member-a/acceptance-report.md). Browser/Apache/PHP8.6/Scheduler đã đạt; SMTP Gmail hiện bị từ chối xác thực và chưa xác nhận inbox. Các số liệu bên dưới là lịch sử đợt đăng ký ban đầu.
+> [Kiểm thử T5](member-a/t5-integration-report.md) dùng Mailpit. Các lần thử SMTP bên ngoài được lưu riêng trong [báo cáo lịch sử](member-a/acceptance-report.md).
 
-> Bổ sung: API ghi dữ liệu hiện yêu cầu CSRF token; `services/api.js` tự lấy/gửi token. Chạy `php database/migrate-member-a.php` trước khi dùng bản mới. Xem [bàn giao toàn bộ A](member-a/handover.md).
+> API ghi dữ liệu yêu cầu CSRF token; `services/api.js` tự lấy/gửi token. Kiểm tra `users.auth_version` trước khi chạy. Xem [cách chuẩn bị fixture Linux](member-a/handover.md).
 
-Bổ sung theo yêu cầu mới của người dùng sau mốc T2: không chỉ có đăng nhập, có cả đăng ký và mật khẩu mạnh. Không sửa schema, tài khoản mẫu, nghiệp vụ B/C hoặc tự đăng ký Admin.
+Chỉ bạn đọc được tự đăng ký. Tài khoản thủ thư do nhóm chuẩn bị trong cơ sở dữ liệu.
 
 ## Sử dụng
 
 - Đăng nhập: http://localhost:5173/login, có liên kết **Đăng ký bạn đọc**.
 - Đăng ký: http://localhost:5173/register.
-- Nhập họ tên, email, mật khẩu, nhập lại mật khẩu; tùy chọn ảnh JPG/JPEG/PNG/GIF tối đa 2MB.
+- Nhập email, mật khẩu, nhập lại mật khẩu và họ tên; tùy chọn ảnh JPG/JPEG/PNG/GIF tối đa 2 MiB, mỗi chiều không quá 6000 px. Dùng **Bỏ ảnh** để tiếp tục mà không tải ảnh lên, kể cả sau khi chọn tệp sai.
 - Nhấn **Xác nhận thông tin**, kiểm tra rồi nhấn **Đăng ký tài khoản**.
 - Mở email kích hoạt, bấm liên kết rồi nhấn **Kích hoạt tài khoản**. Sau đó đăng nhập bằng email và mật khẩu vừa tạo.
 - Hiện máy dùng SMTP kiểm thử local: xem thư tại **http://127.0.0.1:8025** (Mailpit). Dù nhập địa chỉ Gmail, thư chỉ xuất hiện trong Mailpit, chưa gửi ra Internet.
@@ -18,11 +18,9 @@ Bổ sung theo yêu cầu mới của người dùng sau mốc T2: không chỉ 
 
 ## Điều kiện mật khẩu
 
-Vue và PHP đều kiểm tra: **8–32 ký tự**, có chữ hoa, chữ thường, số và ký tự đặc biệt (ví dụ `! @ # $`). Có checklist cập nhật khi gõ, hiện/ẩn mật khẩu và báo nhập lại không khớp.
+No9, No10 (nếu thay), No14 và No16 yêu cầu **8–32 ký tự, ít nhất một chữ cái và một chữ số**. Không bắt buộc chữ hoa, chữ thường hay ký tự đặc biệt. Vue và PHP tính độ dài theo ký tự Unicode, giữ khoảng trắng và từ chối nhóm `\p{C}`.
 
-Hỗ trợ các nhóm chữ/số Unicode tương ứng; khoảng trắng không được tính là ký tự đặc biệt. Không trim mật khẩu. Từ chối ký tự điều khiển và mật khẩu trên 72 byte để tránh giới hạn đầu vào của bcrypt. Chỉ lưu `password_hash()`, không lưu/hiển thị mật khẩu gốc hoặc gửi mật khẩu qua email.
-
-Quy tắc mạnh áp dụng cho **đăng ký mới**. Login giữ tương thích tài khoản seed (`admin001 / Admin123`, bạn đọc mẫu `/ User1234`), không bắt người dùng mẫu đổi mật khẩu trước khi demo.
+PHP cần hỗ trợ `PASSWORD_ARGON2ID` cho mật khẩu bạn đọc mới: không cắt ở byte thứ 72. `password_verify()` vẫn đọc được hash bcrypt cũ, kể cả dữ liệu seed. Email kích hoạt không chứa mật khẩu. Chỉ khi thủ thư xác nhận yêu cầu reset mới gửi mật khẩu 10 ký tự gồm chữ hoa, chữ thường và số.
 
 ## API
 
@@ -41,7 +39,7 @@ Hai API đăng ký nhận JSON hoặc multipart/form-data. Trường: `name`, `e
 - SMTP lỗi trả 503; rollback DB, xóa avatar mới, giữ bản ghi cũ nếu đang đăng ký lại.
 - Giới hạn 5 lần đăng ký cuối cùng/10 phút trong một PHP session; quá hạn mức trả 429. Đây là giới hạn theo session, không phải hệ thống rate limit theo IP.
 - Ảnh kiểm tra extension, MIME qua fileinfo, getimagesize, kích thước và dung lượng; tên tệp mới ngẫu nhiên, DB chỉ giữ tên.
-- Token không trả về JSON hoặc log; link dùng route `/activate`. Mở link không tự thay đổi DB, cần bấm xác nhận (POST), tránh trình quét email dùng mất token.
+- API không trả token kích hoạt trong JSON. Link dùng route `/activate`; Vue cũng nhận `/final-api/user/activate.php?token=…` trên máy chủ hỗ trợ SPA fallback. Mở link không tự thay đổi DB, cần bấm xác nhận (POST), tránh trình quét email dùng mất token. Không ghi query string vào access log.
 - `no-referrer` trên trang ngăn token trong URL truyền sang request khác. Token bị bỏ khỏi URL sau kết quả kích hoạt cuối; không lưu localStorage.
 
 ## Chạy môi trường local trên Windows 10 / PowerShell
@@ -56,7 +54,7 @@ New-Item -ItemType Directory -Force .runtime\sessions,.runtime\uploads | Out-Nul
 & 'D:\xampp\php\php.exe' -d display_errors=0 -d session.save_path=D:/web/final_project-team_12-quan_ly_thu_vien/.runtime/sessions -d upload_tmp_dir=D:/web/final_project-team_12-quan_ly_thu_vien/.runtime/uploads -S 127.0.0.1:8000 -t final-api
 ```
 
-`upload_tmp_dir` cần thiết trên máy này vì thư mục tmp mặc định XAMPP không ghi được. PHP extensions: pdo_mysql, mbstring, fileinfo, curl, openssl, session, json. Runtime đang kiểm thử PHP 8.1.25; hạn chế PHP 8.6 của T2 vẫn còn.
+`upload_tmp_dir` cần thiết nếu thư mục tmp mặc định XAMPP không ghi được. PHP cần pdo_mysql, mbstring, fileinfo, curl, openssl, session, json và Argon2id. Xem [hướng dẫn Windows T5](member-a/windows-setup.md) khi chạy với DB kiểm thử riêng.
 
 Để gửi SMTP local, copy `final-api/app/common/mail.local.php.example` thành `mail.local.php` nếu chưa có cấu hình; không ghi đè cấu hình SMTP của máy khác. Mẫu dùng `127.0.0.1:1025`, không TLS, sender `library@example.test`, URL kích hoạt `http://localhost:5173/activate`.
 
@@ -89,9 +87,11 @@ Tại root, DB/PHP/Vite/Mailpit đã chạy:
 & '.\.runtime\node26\node-v26.14.0-win-x64\node.exe' tests\registration-render.mjs
 ```
 
-`registration-api.php` chỉ chấp nhận tên DB test A, cổng 3307 và SMTP localhost:1025. Tạm đổi cổng SMTP sang cổng lỗi để kiểm tra rollback rồi phục hồi nguyên file cấu hình ở finally. Chạy trên server kiểm thử riêng, không chạy trong lúc người khác đăng ký. Fixture email dùng tiền tố ngẫu nhiên `regtest-...@example.test`, tài khoản/ảnh và email Mailpit của lượt test được dọn sau kiểm thử; không sửa tài khoản thật.
+`registration-api.php` chỉ chấp nhận tên DB test A, cổng 3307 hoặc 3317 và SMTP `127.0.0.1:1025`. Tạm đổi cổng SMTP sang cổng lỗi để kiểm tra rollback rồi phục hồi cấu hình ở `finally`. Chỉ chạy trên server kiểm thử riêng. Dùng `LIBRARY_DB_CONFIG` và `LIBRARY_MAIL_CONFIG` của fixture cho cả CLI và server.
 
-Kết quả thực tế cuối:
+## Kết quả hiện hành và lịch sử
+
+[Ma trận Linux ngày 28/12/2026](member-a/test-report.md) gồm Chrome tương tác, mở URL Mailpit thực tế, avatar tùy chọn, token và rollback SMTP. Bảng dưới là **lịch sử trước T5**, không cộng lại vào kết quả mới:
 
 - **57 ca API đăng ký/kích hoạt PASS**, gồm từng điều kiện mật khẩu, xác nhận, kiểu dữ liệu, email trùng, token/hạn dùng, SMTP gửi thành công/thất bại và rollback, login sau kích hoạt, avatar/MIME/dung lượng, đăng ký lại hết hạn, rate limit.
 - **36 ca API auth cũ PASS**, **8 ca auth store PASS** sau thay đổi hỗ trợ multipart.

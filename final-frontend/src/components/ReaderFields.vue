@@ -25,45 +25,41 @@ const existingAvatarUrl = computed(() => {
 </script>
 
 <template>
-  <div v-for="[key, label, type, required] in fields" :key="key" class="field-group">
-    <label class="field-label" :for="'reader-' + key">
-      {{ label }} <span v-if="required" class="req">*</span>
-    </label>
-    <input
-      :id="'reader-' + key"
-      v-model="form[key]"
-      class="input"
-      :class="{ 'has-error': Boolean(errors[key]) }"
-      :type="type"
-      :autocomplete="key === 'password' ? 'new-password' : 'off'"
-      :aria-invalid="!!errors[key]"
-      :aria-describedby="'reader-error-' + key"
-    />
-    <span :id="'reader-error-' + key" class="field-error">{{ errors[key] }}</span>
-    <span v-if="key === 'user_code'" class="field-hint">
-      Chữ cái / chữ số tiếng Anh (ASCII), tối đa 10 ký tự.
-    </span>
-    <span v-if="key === 'password'" class="field-hint">
-      <template v-if="isEdit">Bỏ trống nếu giữ nguyên mật khẩu cũ. Từ 8 đến 32 ký tự, có cả chữ và số.</template>
-      <template v-else>8–32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</template>
-    </span>
-  </div>
+  <template v-for="[key, label, type, required] in fields" :key="key">
+    <div class="field-group">
+      <label class="field-label" :for="'reader-' + key">
+        {{ label }} <span v-if="required" class="req">*</span>
+      </label>
+      <input
+        :id="'reader-' + key"
+        v-model="form[key]"
+        class="input"
+        :class="{ 'has-error': Boolean(errors[key]) }"
+        :type="type"
+        :autocomplete="key === 'password' ? 'new-password' : 'off'"
+        :aria-invalid="!!errors[key]"
+        :aria-describedby="'reader-error-' + key"
+      />
+      <span :id="'reader-error-' + key" class="field-error">{{ errors[key] }}</span>
+      <span v-if="key === 'user_code'" class="field-hint">
+        Chữ cái / chữ số tiếng Anh (ASCII), tối đa 10 ký tự.
+      </span>
+      <span v-if="key === 'password'" class="field-hint">
+        <template v-if="isEdit">Bỏ trống nếu giữ nguyên mật khẩu cũ. </template>
+        Từ 8 đến 32 ký tự, có cả chữ và số.
+      </span>
+    </div>
 
-  <div class="field-group">
-    <label for="reader-form-type" class="field-label">Phân loại <span class="req">*</span></label>
-    <select
-      id="reader-form-type"
-      v-model="form.type"
-      class="select"
-      :class="{ 'has-error': Boolean(errors.type) }"
-      :aria-invalid="!!errors.type"
-    >
-      <option value="">Chọn phân loại</option>
-      <option value="1">Giáo viên</option>
-      <option value="2">Sinh viên</option>
-    </select>
-    <span class="field-error">{{ errors.type }}</span>
-  </div>
+    <fieldset v-if="key === 'name'" id="reader-form-type" class="field-group reader-type">
+      <legend class="field-label">Phân loại <span class="req">*</span></legend>
+      <label v-for="(option, i) in ['Giáo viên', 'Sinh viên']" :key="option">
+        <input v-model="form.type" type="radio" name="reader-type" :value="String(i + 1)"
+          :aria-invalid="!!errors.type" aria-describedby="reader-error-type" />
+        {{ option }}
+      </label>
+      <span id="reader-error-type" class="field-error">{{ errors.type }}</span>
+    </fieldset>
+  </template>
 
   <div class="field-group">
     <label for="reader-description" class="field-label">
@@ -96,6 +92,7 @@ const existingAvatarUrl = computed(() => {
     <input
       id="reader-avatar"
       type="file"
+      style="max-width:100%"
       accept=".jpg,.jpeg,.png,.gif"
       :aria-invalid="!!errors.avatar"
       @change="$emit('avatar', $event.target.files?.[0] || null)"
@@ -107,3 +104,9 @@ const existingAvatarUrl = computed(() => {
     <span class="field-error">{{ errors.avatar }}</span>
   </div>
 </template>
+
+<style scoped>
+.reader-type { border: 0; padding: 0; min-width: 0; }
+.reader-type label { display: inline-flex; align-items: center; gap: 6px; margin-right: 20px; }
+.reader-type input { accent-color: var(--primary); }
+</style>

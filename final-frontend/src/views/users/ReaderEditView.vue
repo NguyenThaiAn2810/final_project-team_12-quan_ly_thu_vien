@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import ReaderFields from '@/components/ReaderFields.vue';
+import { avatarError, readerAdminErrors } from '@/services/readerValidation';
 import api from '@/services/api';
 
 const route = useRoute();
@@ -118,6 +119,21 @@ function buildFormData() {
 
 async function submitStep() {
   if (busy.value) return;
+
+  if (step.value === 1) {
+    const localErrors = readerAdminErrors(form, { edit: true });
+    if (avatarFile.value) {
+      const avatarIssue = avatarError(avatarFile.value);
+      if (avatarIssue) localErrors.avatar = avatarIssue;
+    }
+    if (Object.keys(localErrors).length > 0) {
+      errors.value = localErrors;
+      await nextTick();
+      formElement.value?.querySelector('[aria-invalid=true]')?.focus();
+      return;
+    }
+  }
+
   busy.value = true;
   errors.value = {};
   generalError.value = '';

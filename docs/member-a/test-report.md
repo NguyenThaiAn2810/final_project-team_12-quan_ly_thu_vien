@@ -1,254 +1,107 @@
-# Kết quả kiểm thử phần A
+# Kết quả kiểm thử T5
 
-## Hồi quy sau hợp nhất main mới
+## Lượt mới ngày 29/12/2026 — sau review B
 
-Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
+Mã ứng dụng và test: `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be`; nền Dev: `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`. Test chạy trên snapshot cô lập từ A `9f7f3ac` cộng đúng sáu tệp sửa; đã đối chiếu byte với sáu tệp được commit. Không dùng lại kết quả 28/12.
 
-Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+Ubuntu 24.04.5 LTS; PHP 8.6.1 CLI/cli-server có `pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, OpenSSL và Argon2id; MySQL 8.4.13; Mailpit 1.35.1; Node 26.14.0; npm 11.21.3; Vue 3.5.47; Vite 6.4.6; Playwright 1.66.1; Google Chrome 157.0.8103.38.
 
-App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào báo cáo. `smtp-connect.php` đạt `connected=true`, `curl_code=0`, `tls_verify_result=0`. `smtp-live.php` đã gửi activation và reset qua Gmail; người nhận xác nhận đã nhận cả hai thư, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance ghi `status=1`, `activation_token=NULL`, `reset_requested=0`, `auth_version=2`. BLOCK06 PASS.
+### Cô lập và lệnh đã chạy
 
-B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
+MySQL được khởi tạo mới trong `.runtime/review-20261229/mysql-data`, chỉ loopback 3317. A dùng DB `quan_ly_thu_vien_test_a_20261229_140328`; đối chứng Dev dùng `quan_ly_thu_vien_test_a_20261229_140341`. Cả hai khởi tạo schema/seed rồi `fixture.php seed-e2e`, không dùng DB nhóm. Mailpit riêng 1025/8025, không relay; PHP hai tiến trình 8086/8087, Vite 5173. Đã đọc cấu hình thực tế bằng CLI và HTTP probe trên **cả hai server của từng bản** trước khi chạy test ghi dữ liệu: đúng tên DB/cổng, SMTP loopback, link `/activate`, PHP/Argon2id và thư mục session riêng A/Dev. Probe tạm đã xóa.
 
-Kết quả cuối được tạo từ các lần chạy lệnh thực tế trên Windows. Không cộng lặp một ca qua nhiều lần chạy.
+Các lệnh dưới chạy ở gốc snapshot A, với biến môi trường theo [handover](handover.md). `$ACCEPTANCE_PHP` là wrapper PHP 8.6.1 app-local đã kiểm tra; PATH trỏ Node 26.
 
-**224 PASS / 0 FAIL / 1 BLOCKED** sau nghiệm thu blocker: 185 assertion cũ +23 Edge E2E +9 batch +1 Scheduler +1 log =219 assertion; thêm5 kiểm tra bổ sung. API chạy hai runtime không cộng lặp. SMTP live PASS được ghi riêng trong acceptance-summary.json. [Chi tiết và screenshot](acceptance-report.md).
+| Lệnh/runner | PASS | FAIL |
+|---|---:|---:|
+| `run-matrix.py --php "$ACCEPTANCE_PHP" --base http://127.0.0.1:8086 --name review-20261229` → `tests/member-a-api.php` | 109 | 0 |
+| Cùng matrix → `tests/auth-api.php` | 39 | 0 |
+| Cùng matrix → `tests/registration-api.php` | 61 | 0 |
+| Cùng matrix → `php -l` | 40 tệp | 0 |
+| `node tests/auth-store.mjs` | 8 | 0 |
+| `node tests/member-a-ui.mjs` | 16 | 0 |
+| `node tests/registration-render.mjs` | 5 | 0 |
+| `node tests/profile-validation.mjs` | 10 | 0 |
+| `php tests/acceptance/batch.php` | 14 | 0 |
+| `php tests/acceptance/error-logging.php` | 1 | 0 |
+| `ACCEPTANCE_VITE=1 ACCEPTANCE_BROWSER=chrome node tests/acceptance/e2e.cjs` | 29 | 0 |
+| `php tests/acceptance/t5-review.php` · A | 3 | 0 |
+| Cùng T5 · C | 16 | 6 |
 
-## API nghiệp vụ mới — DB thật, PHP thật, Vite proxy và SMTP Mailpit
+`npm ci` và `npm run build` đạt trên snapshot A, 76 module được build. Có cảnh báo allowScripts của esbuild; không đổi dependency/chính sách. E2E ghi 0 lỗi browser, 0 HTTP bất thường, 0 request thất bại.
 
-| Test ID | Chức năng | Đầu vào | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
-|---|---|---|---|---|---|
-| ENV01 | ENV | PHP/Vite/DB thật | GET me 401 | GET me 401 (assertion đạt) | PASS |
-| SEC01 | SEC | POST login thiếu CSRF | 403 | 403 (assertion đạt) | PASS |
-| AUTH01 | AUTH | Admin seed | 200 | 200 (assertion đạt) | PASS |
-| SEC02 | SEC | Session fixation | Cookie ID được quay sau login | Cookie ID được quay sau login (assertion đạt) | PASS |
-| READ01 | READ | Guest GET readers | 401 | 401 (assertion đạt) | PASS |
-| READ02 | READ | Admin GET readers | 200 + 10 dòng/trang | 200 + 10 dòng/trang (assertion đạt) | PASS |
-| READ03 | READ | Filter status=0 | Chỉ pending | Chỉ pending (assertion đạt) | PASS |
-| READ04 | READ | type=2, page size20 | Chỉ sinh viên | Chỉ sinh viên (assertion đạt) | PASS |
-| READ05 | READ | status[]=1 | 422 | 422 (assertion đạt) | PASS |
-| SEC03 | SEC | SQL injection từ khóa | 200 không lộ lỗi SQL | 200 không lộ lỗi SQL (assertion đạt) | PASS |
-| SEC04 | SEC | SQL injection login | 401 | 401 (assertion đạt) | PASS |
-| READ06 | READ | User GET readers | 403 | 403 (assertion đạt) | PASS |
-| SEC05 | SEC | User POST khóa tài khoản | 403 | 403 (assertion đạt) | PASS |
-| SEC06 | SEC | Admin POST lock thiếu CSRF | 403 + không đổi status | 403 + không đổi status (assertion đạt) | PASS |
-| SEC07 | SEC | Origin ngoài allowlist | 403 | 403 (assertion đạt) | PASS |
-| READ07 | READ | Khóa pending | 409 | 409 (assertion đạt) | PASS |
-| READ08 | READ | Khóa active | 200 | 200 (assertion đạt) | PASS |
-| READ09 | READ | Phiên bị khóa | me 401 | me 401 (assertion đạt) | PASS |
-| READ10 | READ1 | Khóa lặp | 409 | 409 (assertion đạt) | PASS |
-| READ11 | READ11 | Mở khóa | 200 | 200 (assertion đạt) | PASS |
-| CREATE01 | CREATE | Thiếu avatar bắt buộc | 422 | 422 (assertion đạt) | PASS |
-| CREATE02 | CREATE | No9 validation | 200 không insert | 200 không insert (assertion đạt) | PASS |
-| CREATE03 | CREATE | Mã sai định dạng | 422 | 422 (assertion đạt) | PASS |
-| CREATE04 | CREATE | Phân loại giả | 422 | 422 (assertion đạt) | PASS |
-| CREATE05 | CREATE | Mô tả trống | 422 | 422 (assertion đạt) | PASS |
-| CREATE06 | CREATE | Admin thêm bạn đọc thật | 201 | 201 (assertion đạt) | PASS |
-| CREATE07 | CREATE | Tài khoản admin thêm | Active/type/code đúng | Active/type/code đúng (assertion đạt) | PASS |
-| CREATE08 | CREATE | Trùng mã/email | 422 | 422 (assertion đạt) | PASS |
-| CREATE09 | CREATE | Login tài khoản mới | 200 | 200 (assertion đạt) | PASS |
-| PROFILE01 | PROFILE | Admin đọc profile | 403 | 403 (assertion đạt) | PASS |
-| PROFILE02 | PROFILE | User profile id của người khác | Chỉ trả chính mình | Chỉ trả chính mình (assertion đạt) | PASS |
-| PROFILE03 | PROFILE | Tên trống | 422 | 422 (assertion đạt) | PASS |
-| PROFILE04 | PROFILE | Đổi tên/avatar + id/email/role giả | 200, chỉ chính mình | 200, chỉ chính mình (assertion đạt) | PASS |
-| PROFILE05 | PROFILE | Field quyền/email không được sửa | Bất biến | Bất biến (assertion đạt) | PASS |
-| PROFILE06 | PROFILE | Header state | me tên mới | me tên mới (assertion đạt) | PASS |
-| PROFILE07 | PROFILE | Mật khẩu hiện tại sai | 422 | 422 (assertion đạt) | PASS |
-| PROFILE08 | PROFILE | Mật khẩu mới yếu | 422 | 422 (assertion đạt) | PASS |
-| PROFILE09 | PROFILE | Mật khẩu không đổi | 422 | 422 (assertion đạt) | PASS |
-| PROFILE10 | PROFILE1 | Đổi mật khẩu thật | 200 + quay session ID | 200 + quay session ID (assertion đạt) | PASS |
-| PROFILE11 | PROFILE11 | Password cũ | 401 | 401 (assertion đạt) | PASS |
-| PROFILE13 | PROFILE13 | Phiên khác sau đổi mật khẩu | 401 | 401 (assertion đạt) | PASS |
-| PROFILE12 | PROFILE12 | Password mới | 200 | 200 (assertion đạt) | PASS |
-| FORGOT01 | FORGOT | Email có/không tồn tại | Cùng thông báo | Cùng thông báo (assertion đạt) | PASS |
-| FORGOT02 | FORGOT | Email sai định dạng | 422 | 422 (assertion đạt) | PASS |
-| FORGOT03 | FORGOT | Email chưa kích hoạt | Không bật cờ | Không bật cờ (assertion đạt) | PASS |
-| FORGOT04 | FORGOT | Lần thứ 6 trong 10 phút | 429 | 429 (assertion đạt) | PASS |
-| RESET01 | RESET | Filter reset requests | Bao gồm yêu cầu mới | Bao gồm yêu cầu mới (assertion đạt) | PASS |
-| RESET02 | RESET | SMTP lỗi | 503 + rollback hash/cờ | 503 + rollback hash/cờ (assertion đạt) | PASS |
-| RESET03 | RESET | Reset gửi SMTP local | 200 + cờ tắt + hash mới | 200 + cờ tắt + hash mới (assertion đạt) | PASS |
-| RESET07 | RESET | Phiên cũ sau reset | 401 | 401 (assertion đạt) | PASS |
-| RESET04 | RESET | Mật khẩu email sinh ngẫu nhiên | 10 ký tự, hash đúng, API không lộ | 10 ký tự, hash đúng, API không lộ (assertion đạt) | PASS |
-| RESET05 | RESET | Xử lý reset lặp | 409 | 409 (assertion đạt) | PASS |
-| RESET06 | RESET | Login password được gửi | 200 | 200 (assertion đạt) | PASS |
-| DELETE01 | DELETE | Bạn đọc đang mượn | 409 | 409 (assertion đạt) | PASS |
-| DELETE02 | DELETE | Bạn đọc có lịch sử đã trả | 409 | 409 (assertion đạt) | PASS |
-| DELETE03 | DELETE | Bạn đọc mới chưa có lịch sử | 200 + xóa avatar | 200 + xóa avatar (assertion đạt) | PASS |
-| DELETE04 | DELETE | Avatar sau xóa | Không còn tệp | Không còn tệp (assertion đạt) | PASS |
-| BREG01 | BREG | Admin GET categories | 200 | 200 (assertion đạt) | PASS |
-| BREG02 | BREG | User GET categories | 403 | 403 (assertion đạt) | PASS |
-| BATCH01 | BATCH | Dry run ID fixture hết hạn | Giữ nguyên DB | Giữ nguyên DB (assertion đạt) | PASS |
-| BATCH02 | BATCH | Apply chỉ ID fixture hết hạn | Xóa 1 fixture | Xóa 1 fixture (assertion đạt) | PASS |
-| BREG03 | BREG | No3 validate | 200 | 200 (assertion đạt) | PASS |
-| BREG04 | BREG | No3 create | 201 | 201 (assertion đạt) | PASS |
-| BREG05 | BREG | No2 delete | 200 | 200 (assertion đạt) | PASS |
-| AUTH02 | AUTH | Profile sau logout | 401 | 401 (assertion đạt) | PASS |
+### Ca biên và tích hợp đã chạy
 
-## Hồi quy và logic Vue
+- API: 100 ký tự sau trim được nhận; 101 ký tự trả đúng lỗi email 422. Sáu lần email quá dài không tiêu tốn hạn mức; lần gửi hợp lệ thứ 6 vẫn bị 429 theo ca cũ. Không bỏ assertion cũ; cập nhật kỳ vọng email quá dài theo hợp đồng mới.
+- Hồ sơ: ID không tồn tại, chưa kích hoạt, bị khóa đều 401 trước khi lưu ảnh; transaction được rollback, tệp nguồn giữ nguyên. Các ca giữ/thay ảnh và dọn ảnh cũ, đổi mật khẩu/thu hồi phiên vẫn đạt.
+- Bổ sung **10 kiểm tra biên đạt**, không cộng vào số runner ở bảng: trên cùng bạn đọc giả, thêm No9 → No10 giữ dữ liệu → thay ảnh GIF sang PNG và mật khẩu → mật khẩu cũ bị từ chối/mới đăng nhập được → hồ sơ đúng → khóa/thu hồi phiên → mở khóa → quên/reset qua Mailpit → đăng nhập và hồ sơ đúng. Sau đó tạo trigger chỉ cho ID giả để ép lỗi SQL khi UPDATE hồ sơ sau upload: HTTP 500 chung, toàn bộ hàng DB giữ nguyên, ảnh cũ còn và không có ảnh mới rò rỉ; bỏ trigger rồi cập nhật lại thành công, ảnh cũ được dọn. Đã dọn trigger, tài khoản, ảnh và script tạm; log kết quả local `handover-edge.log`.
+- No9 → tìm No8 → Sửa đúng ID No10 → đổi tên giữ email/mã, bỏ trống ảnh/mật khẩu được giữ; trùng email/mã người khác bị chặn. API thử thay ảnh/mật khẩu, đăng nhập mới; Chrome thử email local-part trong dấu nháy giữ nguyên khi sửa tên. Khóa/mở, quên/reset, hồ sơ sau đổi và thu hồi phiên đều được chạy trong các runner.
+- Khách và bạn đọc đều tìm, lọc còn sách và mở chi tiết `/books` trong Chrome. Các ca danh mục/kho trong E2E đạt; không suy ra đã nghiệm thu toàn bộ B/C.
+- Chrome mở tám đích Admin, Back/F5 ở 1366/768/390 px; kiểm tra layout, ảnh thực tế hồ sơ và giao diện quên mật khẩu. Thử trực tiếp lỗi 101 ký tự trên trang quên mật khẩu, thấy đúng thông báo.
+- Batch chỉ fixture giả: mặc định/`--dry-run` không xóa; `--apply --id` mới xóa tài khoản đủ điều kiện và ảnh, bỏ qua active/locked/recent/history, khóa chạy chồng, tham số lỗi và log. Không bật cron hệ thống.
 
-API auth/registration dùng PHP/DB/Mailpit thật; test store và router/SSR dùng HTTP giả lập hoặc Vue memory router, không phải browser test. Mã test chi tiết trong thư mục tests; không đưa mật khẩu/cookie/token vào bảng.
+### Đối chứng C mới trên Dev
 
-| Test ID / assertion | Nhóm | Đầu vào | Mong đợi | Thực tế | Trạng thái |
-|---|---|---|---|---|---|
-| B01 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| C01 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A01 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A02 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A03 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A04 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A05 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A06 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T01-types | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T02-password-spaces | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A07 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T06-cookie | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T07-role-ignored | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B02 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| C03 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| E04 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B05 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B06 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B07 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A08 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A14 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B03 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| C02 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B08 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A09 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A10 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A11 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T08-invalid-status | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B09 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A12 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| A13 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| B10 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T03-method | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T04-action | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| T05-no-secrets | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| E02 | auth | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-empty-name | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-empty-email | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-email-format | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-name-long | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-email-long | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-password-empty | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-too-short | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-too-long | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-upper | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-lower | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-digit | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-special | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-space-not-special | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-control-char | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-confirm | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-wrong-confirm | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-type-array | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-type-name | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-type-email | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-type-confirm | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-validate-no-write | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-created | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-server-owned-fields | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-hashed-password | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-token-expiry | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-secret-response | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-no-auto-login | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-unactivated-login | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-duplicate-email | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-smtp-delivery | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-activate-method | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-invalid-token | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-unknown-token | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-activation | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-token-cleared | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-one-use-token | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-login-after-activation | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-me-after-registration | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-validation | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-save | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-random-name | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-mime | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-extension | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-avatar-size | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-expired-token | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-replace-expired-registration | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-remove-expired-avatar | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-old-token-invalid-after-replace | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-smtp-failure | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-smtp-failure-rollback | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-password-not-trimmed | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-0 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-1 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-2 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-3 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-4 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| R-rate-limit-5 | registration | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE01 initialization/cache/concurrent requests | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE02 expired session | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE03 server error distinguished | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE04 logout failure retains account | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE05 invalid logout response retains account | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE06 stale me cannot overwrite login | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE07 successful logout clears account | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| STORE08 network error distinguished | store | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI-SSR01 link login → register | registration-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI-SSR02 registration fields rendered | registration-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI-SSR03 password rules, masked input, return link | registration-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI-SSR04 invalid activation link | registration-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI-SSR05 activation requires confirmation, token not rendered | registration-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER01 guest protected page | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER02 User → Admin denied | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER03 User → own profile | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER09 logged-in reader registration → profile | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER04 Admin → User denied | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER05 Admin create reader | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER06 expired session on navigation | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER07 login no redirect loop | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| ROUTER08 offline → login with connection reason | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI01 XSS escaped in inputs/textarea | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI02 list filters/new-reader link | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI03 No9 fields/confirmation | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI04 forgot-password workflow wording | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
-| UI05 profile header link | router-ssr | Fixture theo assertion trong test | Hợp đồng HTTP/state/render tương ứng | Assertion đã chạy đạt | PASS |
+Chạy nguyên `tests/acceptance/t5-review.php` trên hai PHP server của snapshot Dev, DB/session riêng. Chỉ chép harness `t5-review.php`, `fixture.php`, `csrf.php`, không chép mã nghiệp vụ A. Dev và A đều **exit 1**, mỗi bản A 3 PASS, C 16 PASS/6 FAIL; `diff -u review-dev.log review-a.log` không có khác biệt.
 
-## Kiểm tra bổ sung đã chạy
+| Ca | Dev `9c4a348` và A `a338a26` |
+|---|---|
+| `C-duplicate` | HTTP 201 thay vì 409, tồn 5 → 4 |
+| `C-overdue` | HTTP 201 thay vì 409, tồn 6 → 5 |
+| `C-group-1-3` | SQL 2, API total 31 |
+| `C-group-4-7` | SQL 1, API total 31 |
+| `C-group-8-14` | SQL 1, API total 31 |
+| `C-group-15+` | SQL 1, API total 31 |
 
-| ID | Nội dung | Đầu vào | Mong đợi | Thực tế | Trạng thái |
-|---|---|---|---|---|---|
-| CHECK01 | Production build | Node26.14.0 / Vue3.5.47 / Vite | Exit0 | Build thành công | PASS |
-| CHECK02 | PHP syntax | PHP8.1.25 và PHP8.6.1, toàn bộ file liên quan | Không lỗi cú pháp | Lint toàn bộ file liên quan đạt | PASS |
-| CHECK03 | Migration idempotent | Chạy lại migrate-member-a.php | Không thay dữ liệu/cột trùng | already exists; no changes | PASS |
-| CHECK04 | Git diff | git diff --check | Không lỗi whitespace | Exit0 | PASS |
-| CHECK05 | Môi trường HTTP | Apache8080/PHP8086, DB3307, Mailpit1025/8025 | HTTP/DB/mail hoạt động | API và SMTP local thực tế đạt | PASS |
+Sáu lỗi nền thuộc #7–9; tham số `overdue_group` vẫn là đề xuất, cần C chốt hợp đồng thay vì sửa test để PASS. No18/Dashboard chưa vào Dev, không chạy `--t5` với API giả. Chưa kiểm thử lại các chức năng đó trên nhánh riêng C.
 
-## Tình trạng BLOCK01–BLOCK10 sau nghiệm thu
+### Bằng chứng và giới hạn lượt này
 
-| Blocker | Trạng thái mới | Bằng chứng |
-|---|---|---|
-| BLOCK01 | PASS | Edge thật: login/logout, session, sai quyền, reload, Back/Forward |
-| BLOCK02 | PASS | No8 search/filter/paging, modal; No9 ba bước, upload và chống submit lặp |
-| BLOCK03 | PASS | Profile upload/name/header, password change, phiên khác bị thu hồi |
-| BLOCK04 | PASS | Desktop1366, tablet768, mobile390; không tràn ngang; Tab/Escape/focus |
-| BLOCK05 | PASS | Không pageerror/console.error ngoài HTTP lỗi nghiệp vụ mong đợi, không 5xx bất thường/requestfailed |
-| BLOCK06 | PASS | Gmail STARTTLS/AUTH đạt; người nhận xác nhận activation/reset và đăng nhập mật khẩu mới; DB token/version đã kiểm tra |
-| BLOCK07 | PASS | PHP8.6.1 x64 NTS chính thức/hash đúng; signed VC14.52 app-local; 158 API assertion và lint đạt |
-| BLOCK08 | PASS | Apache2.4.58/PHP8.1.25 TS apache2handler, production Vue/API/cookie/CSRF/upload/DB qua HTTP8080 |
-| BLOCK09 | BLOCKED (toàn nhóm) | main/feat/b-categories chưa có No10/13/18; đã tách phụ thuộc, không phải thiếu nghiệp vụ A độc lập |
-| BLOCK10 | PASS | Batch khóa DB chống trùng; TaskScheduler Limited chạy fixture exit0, repeat1h, gỡ ngay |
+Log/JSON/ảnh mới giữ local dưới `.runtime/review-20261229/`, không commit dữ liệu, thư, cookie, token hoặc ảnh thử. Báo cáo này ghi đầu ra đã quan sát; các kết quả Windows và ngày 28/12 bên dưới là lịch sử riêng. Không chạy SMTP Internet, Apache production, Windows/Edge, cron thật hoặc toàn bộ nghiệm thu trên Dev sau merge. Không có CI trong repo; local PASS không thay review B.
 
-Tổng **224 PASS / 0 FAIL / 1 BLOCKED**. Phần A độc lập PASS; tích hợp toàn nhóm PARTIAL do BLOCK09. Xem acceptance-report.md và acceptance-summary.json cho bằng chứng thực tế.
+## Lịch sử ngày 28/12/2026
 
-## Những lỗi đã phát hiện và sửa
+Ứng dụng `4f4803886a2ecc79d21a4ccd4fc8c61d9faba642`, bộ test `12f0471a1b6f171e54d7dfed0c6830fd9f88ecbe`. Chạy trên nội dung worktree trước khi tách commit; thay đổi cuối ở bộ SSR được chạy lại trên repo. Không cộng kết quả cũ, ca đối chứng hoặc thử bổ sung vào số ca của runner.
 
-- Sau merge: Scheduler poller từng đọc kết quả tạm 0x41301 là lỗi; đã sửa, ba lượt thử liên tiếp đạt. Hai lỗi harness trước sửa không được giấu hoặc cộng thành ca PASS mới.
+Ubuntu 24.04.5 LTS, PHP 8.6.1 CLI (`pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, `openssl`, Argon2id), MySQL 8.4.13, Mailpit 1.35.1, Node 26.14.0, npm 11.21.3, Python 3.12.3, Vue 3.5.47, Router 4.6.5, Vite 6.4.6, Playwright 1.66.1, Chrome 157.0.8103.38. [Lệnh chạy lại và cách cô lập](handover.md).
 
-- Build ban đầu báo thẻ option sai ở form bộ lọc và ReaderFields; đã sửa và build lại đạt.
-- Fixture No2/No3 ban đầu chứa chữ thường trái quy tắc B; sửa fixture sang mã in hoa, giữ nguyên validation nghiệp vụ B, hồi quy đạt.
-- SMTP lỗi được tạo có chủ đích để kiểm tra rollback; log lỗi gửi mail là kết quả mong đợi, không phải crash PHP.
-- Migration chạy lại không thay DB. Test tự dọn fixture/ảnh/phiếu/email của mình; không xóa dữ liệu tài khoản cá nhân.
+| Kiểm tra | PASS | FAIL | Phạm vi |
+|---|---:|---:|---|
+| `tests/member-a-api.php` | 103 | 0 | Phân quyền, CSRF, No8/9/10/16, quên/reset, Batch và thể loại |
+| `tests/auth-api.php` | 39 | 0 | Đăng nhập gộp, va chạm định danh, phiên, quyền |
+| `tests/registration-api.php` | 61 | 0 | No14/15, SMTP, upload, hết hạn và đăng ký lại |
+| `php -l` qua `run-matrix.py` | 40 tệp | 0 | `final-api`, `database`, `tests` |
+| `node tests/auth-store.mjs` | 8 | 0 | Cache, đồng thời, phản hồi cũ, đăng xuất |
+| `node tests/member-a-ui.mjs` | 16 | 0 | Router, hai vai trò, SSR, 8 liên kết, phiên trên trang công khai |
+| `node tests/registration-render.mjs` | 5 | 0 | SSR qua RouterView, cả hai đường dẫn kích hoạt |
+| `node tests/profile-validation.mjs` | 10 | 0 | Mật khẩu mới, nhập lại, độ dài Unicode; mật khẩu cũ sai do PHP kiểm tra |
+| `php tests/acceptance/batch.php` | 14 | 0 | CLI, khóa, tham số, trạng thái, lịch sử, ảnh, tệp log |
+| `php tests/acceptance/error-logging.php` | 1 | 0 | Không lộ dữ liệu nhạy cảm trong lỗi 500 |
+| `node tests/acceptance/e2e.cjs` | 29 | 0 | Chrome qua Vite → PHP → MySQL → Mailpit |
+| `php tests/acceptance/t5-review.php` · A | 3 | 0 | Reset đồng thời 200/409 đúng một thư, quyền, HTTP Batch 404 |
+| Cùng lệnh · C No11–13 | 16 | 6 | **Exit 1**, [6 KNOWN ISSUE có trên Dev](review-member-c.md) |
 
-Log máy cục bộ tại .runtime/final-*.log và JSON kết quả (ignored). Bảng này là bằng chứng đã loại bỏ email cá nhân, password, cookie, session/activation token.
+`npm ci` và `npm run build` thành công. npm cảnh báo chính sách `allowScripts` của esbuild; không thay chính sách hoặc dependency. Không có lỗi trình duyệt, HTTP bất thường hoặc request thất bại trong báo cáo E2E. Chạy đủ các nhóm trên, không bỏ qua ca lỗi. Không có số tổng gộp giữa các bộ có phạm vi chồng nhau.
 
-## X?c minh GitHub sau push
+## Đối chứng độc lập
 
-GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.
+Ba snapshot: `origin/Dev` tại `9c4a348`, A sau merge trước sửa tại `b350dac`, A cuối tại `4f48038`. Mỗi bản dùng schema/seed và `seed-e2e` trên **DB và session riêng**, cùng MySQL thử loopback `3317`. Ban đầu mỗi DB có 32 bạn đọc, 8 đầu sách, 11 phiếu, 5 thể loại. Bản sao tạm của Dev chỉ nhận harness kiểm thử, không nhận mã nghiệp vụ A. Đầu ra `t5-review.php` và kịch bản Chrome đối chứng khớp từng dòng giữa ba bản.
+
+- No2/5: danh sách thể loại và sách có dữ liệu. No17: khách tìm `Vue.js`, mở chi tiết, lọc sách còn và kiểm tra bộ lọc sai 422. CRUD thể loại/kho và No17 cho bạn đọc được kiểm tra thêm trên A trong E2E; không coi đó là so sánh hai phía.
+- No9 tạo hoạt động ngay, không thư. No8 tìm và mở No10 đúng ID 40 trên từng DB. Sửa tên, giữ mã/email/ảnh và phiên bản xác thực; mật khẩu cũ vẫn đăng nhập được. Trùng cả mã và email báo đủ hai trường. Thay mật khẩu và ảnh GIF → PNG: nội dung ảnh mới đúng, ảnh cũ mất, phiên cũ bị thu hồi, đăng nhập cũ 401, mới thành công. Hồ sơ và ảnh header đúng. Khóa, từ chối đăng nhập 403, mở khóa, đăng nhập lại, đặt cờ quên mật khẩu, xác nhận reset đúng một thư rồi đăng nhập được. Không lỗi JS hoặc HTTP 5xx trong kịch bản này.
+- Hai lỗi B ghi nhận trên nhánh cũ (#5, #6) không tái hiện trong các ca trên. B quyết định phạm vi xác minh bổ sung trước khi đóng issue.
+
+## Kiểm tra hành vi ngoài số đếm của runner
+
+- Chrome 1366/768/390 px: `HOME02` mở từng đích, quay lại, F5; `E2E21/23` kiểm tra tràn trang. Đã xem ảnh thực tế danh sách, đăng ký và hồ sơ. No9/14/16 đều chấp nhận chỉ chữ thường và số. No16 thử trực tiếp đủ tám câu lỗi trên Chrome 390 px, chặn ảnh >3 MiB trước khi upload. Quên mật khẩu với email dài hợp lệ: lần 5 được nhận, lần 6 trả 429, không đánh dấu sai trường email.
+- No15 không token: báo liên kết không hợp lệ. Dừng Mailpit thử trước khi xác nhận No14: Chrome hiển thị đúng câu SMTP 503, không còn bản ghi hoặc tệp mới. Kiểm tra log PHP có lỗi gửi kích hoạt và reset đã rút gọn. Không dùng SMTP Internet.
+- Giữ khóa dòng MySQL trong khi login đang chờ: sau khi khóa tài khoản nhận 403, sau đổi mật khẩu/phiên bản nhận 401. Cả hai không ghi `last_login`, `me` trả 401. Mật khẩu 32 ký tự Unicode khác nhau sau byte 72 không được coi là một.
+- Tạo bạn đọc No9, tìm No8, chọn sách No5, mượn → gia hạn → trả qua API: tồn 1 → 0 → 0 → 1, No13 có 1 phiếu, 0 đang mở.
+- Batch: mặc định và `--dry-run` không xóa; `--apply --id` xóa đúng tài khoản chờ 25 giờ và ảnh, ghi `deleted 1 users`, chạy lại 0. Giữ bản ghi dưới 24 giờ, hoạt động, bị khóa và có lịch sử. Tham số sai thoát 1, chạy chồng thoát 75. Không thử xóa hàng loạt trên DB sử dụng thật.
+
+## Giới hạn và lịch sử
+
+**BLOCKED** trên Dev: No18 và Dashboard, không chạy `--t5` với API giả. Không chạy Apache production, Windows/Edge, SMTP Internet hoặc cron/Scheduler thật trong đợt Linux này. Chưa có bằng chứng B đã duyệt hay nhóm đã nghiệm thu bản ghép.
+
+- [26/12, bằng chứng Windows](evidence/t5-results.json) và [bản bàn giao cũ](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/tree/26231ebd56d4306de53ce91f73f9de8495244a7e/docs/member-a) là lịch sử, không phải kết quả Linux mới.
+- [28/12, trước audit](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/b350dac21191482b590759fc640c9fede60a8050/docs/member-a/test-report.md): API 92/37/58, Batch 13; đã được thay bằng kết quả ở trên.

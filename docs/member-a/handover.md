@@ -1,79 +1,99 @@
-# Bàn giao A cho B/C
+# Bàn giao phần A — chạy lại T5 trên Linux
 
-## Hồi quy sau hợp nhất main mới
+[Checklist BB/NC](t5-integration-report.md) · [Kết quả theo bộ test](test-report.md) · [Ba conflict](git-integration-report.md) · [Review C](review-member-c.md) · [Windows](windows-setup.md)
 
-Main `7761dfd2202604094bcb8c72ed14af6477dba08b` đã được merge giữ lịch sử vào nhánh thử; commit merge `3b501c4f316b0869ca576a28e7b36ffb28113d7a`. Backup A `4c591797aa6f1a0759768f727e2ba8a49655e52c` còn nguyên. Cả main mới và A cũ đều là ancestor. Đã xử lý 19 conflict sau đối chiếu từng file; không merge nhánh B mới. Chi tiết từng file, nguyên nhân và khác biệt B: [git-integration-report.md](git-integration-report.md).
+## Trạng thái bàn giao ngày 29/12/2026
 
-Đã chạy lại đầy đủ: API158 ca trên mỗi runtime (Apache/PHP8.1 và PHP8.6, không cộng trùng), lint30 file mỗi runtime, unit/SSR27, E2E23 trên Edge với No2–No3, batch9, logging1 trên hai PHP, build Vue, migration hai lần và kiểm tra Git/HTTP. Scheduler có hai lần false failure trước khi sửa poller: `LastTaskResult=267009` (0x41301, đang chạy) trong khi State đã Ready. Script mới chờ lượt chạy mới và exit code cuối, ghi kết quả FAIL khi lỗi thay vì để lại JSON PASS cũ, luôn dừng/gỡ task fixture. Sau sửa, ba lần liên tiếp PASS/LastTaskResult0; task đã được gỡ. Không cộng các lần chạy lại vào tổng224.
+B đã approve `9f7f3ac`; mã/test mới `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be` cần B xem lại. Dev vẫn `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`, đã là ancestor nên không merge lại. Tên/phân công đầy đủ trong README và assigne_list tại `9b1cbc7`.
 
-App Password mới đã được cấu hình trực tiếp tại máy và không ghi vào tài liệu. SMTP connect đạt; người nhận xác nhận activation/reset tới inbox, bấm liên kết activation và đăng nhập bằng mật khẩu mới. DB acceptance đã kiểm tra token được xóa, cờ reset tắt và `auth_version=2`. BLOCK06 PASS.
+Lượt mới dùng hai snapshot, hai DB/session riêng trong `.runtime/review-20261229/`; **không tái sử dụng hoặc ghi đè** `.runtime/acceptance`/cấu hình đã có của người dùng. Khi chạy lại, tạo checkout và instance thử mới; lệnh dưới giả định checkout đó chưa có cấu hình fixture. Dừng nếu đã có config, chọn checkout thử khác. Trước test ghi DB phải xác minh cấu hình CLI và cả PHP 8086/8087; không chỉ suy ra từ biến môi trường của terminal.
 
-B review is pending user approval; SMTP live is complete. No10/13/18 remain BLOCK09 integration dependencies.
+Email quên mật khẩu tối đa 100 ký tự sau trim; Vue để PHP kiểm tra cú pháp email. Hồ sơ chỉ lưu ảnh sau khi khóa/đọc được tài khoản hoạt động. No9 giữ `avatar.name` vì bước xác nhận yêu cầu ảnh hợp lệ. API/Chrome đã kiểm tra các trường hợp này; xem [báo cáo 29/12](test-report.md).
 
-## Cập nhật nghiệm thu blocker
+## 1. Cô lập trước khi ghi
 
-Xem [acceptance-report.md](acceptance-report.md): 23 E2E Edge/Playwright, Apache production, PHP8.6.1 chính thức app-local và Scheduler fixture đã đạt. Tổng 224 PASS/0 FAIL/1 BLOCKED; SMTP live PASS được ghi riêng. PR #1 tiếp tục Draft chờ người dùng quyết định review/Ready; B/C chưa có No10/13/18 là phụ thuộc toàn nhóm riêng. Không tạo PR mới hoặc tự merge.
+Dùng một checkout sạch, **MySQL thử riêng** tại `127.0.0.1:3317` (hoặc 3307) và Mailpit riêng. Không dùng database đang phát triển. `fixture.php prepare` cần tài khoản `root` cục bộ không mật khẩu theo cấu hình thử của nhóm; chỉ dùng trên instance cô lập, không nới quyền trên DB thật. Lệnh tạo `quan_ly_thu_vien_test_a_YYYYMMDD_HHMMSS` rồi nhập schema/seed vào DB mới. Không nhập `seed.sql` trực tiếp vào DB có dữ liệu. Không ghi đè cấu hình đã tồn tại.
 
-DB/mailer nghiệm thu dùng `LIBRARY_DB_CONFIG` và `LIBRARY_MAIL_CONFIG` trỏ `.runtime/acceptance/*`, không ghi đè db.local.php/mail.local.php đang dùng. Production code mặc định vẫn đọc các file local cũ. Apache fixture chỉ nghe 127.0.0.1:8080, PHP8.6 HTTP8086; scripts/member-a/start-acceptance.ps1 khởi động môi trường này.
+Cần PHP CLI 8.6 có `pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, `openssl`, session và **Argon2id**, Node 26, npm, Python 3, Google Chrome và Playwright. Đặt các công cụ trên `PATH`; bản thử đã dùng PHP app-local. Từ gốc repo, dùng cùng biến môi trường cho CLI và cả hai server PHP:
 
-Security review đợt này: CORS cho phép origin trùng scheme/Host của chính server để production cùng origin chạy được; vẫn từ chối origin khác ngoài allowlist. CSRF/session/IDOR được giữ. Thêm trap Tab/Escape/khôi phục focus modal, khóa advisory DB cho batch và sanitize exception logs. Bỏ curl_close deprecated để tương thích PHP8.6.
+```bash
+export ACCEPTANCE_DB_PORT=3317 ACCEPTANCE_URL=http://127.0.0.1:5173
+export ACCEPTANCE_PHP="$(command -v php)" ACCEPTANCE_BROWSER=chrome ACCEPTANCE_VITE=1
+export LIBRARY_DB_CONFIG="$PWD/.runtime/acceptance/db.php"
+export LIBRARY_MAIL_CONFIG="$PWD/.runtime/acceptance/mail.php"
+export VITE_API_PROXY_TARGET=http://127.0.0.1:8086
+mkdir -p .runtime/acceptance .runtime/sessions
+php -v; php -m; php -r 'echo implode(", ", password_algos()), PHP_EOL;'
+node -v; npm -v; python3 --version; google-chrome --version
+```
 
-Reset vẫn theo đặc tả No8: mật khẩu ngẫu nhiên qua email, chỉ hash trong DB. Liên kết reset một lần an toàn hơn cho triển khai thực tế nhưng chưa được nhóm cho phép thay luồng đặc tả; không tự đổi kiến trúc trong đợt nghiệm thu. Hạn chế rate limit theo session được ghi rõ, không tuyên bố chống abuse theo IP.
+Kiểm tra đầu ra có `argon2id` trước khi tiếp tục. Không đưa `.runtime` vào Git. Mở Mailpit trong terminal riêng: `mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025`. Không dùng hộp thư đang có người khác thử nghiệm.
 
-Nhánh `feat/a-login-home`, base tích hợp `main`, commit gốc đợt toàn bộ A `48593b4`. Review chéo: B review A. Không tự merge.
+```bash
+# Chỉ tạo khi cả hai cấu hình chưa tồn tại, sau khi xác minh instance thử.
+if [[ ! -e "$LIBRARY_DB_CONFIG" && ! -e "$LIBRARY_MAIL_CONFIG" ]]; then
+  php tests/acceptance/fixture.php prepare
+fi
+php tests/acceptance/fixture.php check
+php -r 'require "final-api/app/common/db.php"; $m=require getenv("LIBRARY_MAIL_CONFIG"); echo implode(" ",db()->query("SELECT DATABASE(), @@port")->fetch(PDO::FETCH_NUM))," ",$m["host"],":",$m["port"]," ",$m["activation_url"],PHP_EOL;'
+```
 
-## Thứ tự tích hợp
+**Dừng nếu sai tên DB/cổng, SMTP khác `127.0.0.1:1025` hoặc link khác `http://127.0.0.1:5173/activate`.** `prepare` lấy URL từ `ACCEPTANCE_URL` trước khi tạo, mặc định Apache `http://127.0.0.1:8080`. Fixture cũ cần kiểm tra lại URL trong config thử. Cả PHP và CLI phải trỏ đến cùng fixture. Schema mới đã có `users.auth_version`; chỉ chạy `php database/migrate-member-a.php` trên fixture cũ đã kiểm tra nếu thiếu cột này.
 
-1. Bảo toàn config/local changes; fetch nhánh A, review PR nháp.
-2. Backup DB theo quy trình nhóm, dùng db.local.php của máy mình; chạy `php database/migrate-member-a.php` trước khi chạy API mới. Không import lại seed vào DB đang có dữ liệu.
-3. Dùng services/api.js mới để tự gửi cookie và CSRF token. Client tự viết cần GET auth.php?action=csrf bằng cùng cookie jar rồi gửi X-CSRF-Token cho request ghi dữ liệu.
-4. Test Admin → thể loại → validate/create/delete; User bị chặn. Test quản lý bạn đọc, quên/reset mail, profile, đổi mật khẩu và phiên cũ bị từ chối.
-5. Browser/mobile/console/F5/Back, PHP và SMTP thật đã chạy lại đạt; người nhận đã xác nhận inbox activation/reset. PR nháp vẫn chưa COMPLETE vì BLOCK09 và chưa có quyết định review/Ready.
+## 2. Build, khởi động và kiểm thử
 
-## Contract API
+```bash
+php tests/acceptance/fixture.php seed-e2e
+(cd final-frontend && npm ci && npm run build)
+# Nếu chưa có Playwright, cài riêng, không thêm dependency vào frontend:
+npm install --prefix .runtime/browser-tools playwright@1.66.1
+for t in auth-store member-a-ui registration-render profile-validation; do
+  node "tests/$t.mjs" || break
+done
+```
 
-Tất cả prefix `/app/controller/`, chuẩn success/code/message/data/errors. Không có JWT/localStorage auth, role không nhận từ client.
+Mở ba terminal từ gốc repo, khai báo lại khối `export` ở mỗi terminal. Chạy mỗi dòng sau ở một terminal, tắt bằng Ctrl+C khi xong. Chỉ bind loopback.
 
-| API | Quyền | Method/action |
-|---|---|---|
-| auth.php?action=csrf | Public | GET → data.csrf_token, gắn cookie guest nếu cần |
-| auth.php?action=login/me/logout | Public/Auth | POST login, GET me, POST logout |
-| auth.php?action=register_validate/register | Public | POST JSON hoặc multipart, avatar tùy chọn |
-| auth.php?action=activate | Public | POST JSON token |
-| auth.php?action=forgot_password | Public | POST email, luôn thông báo chung cho email có/không có; tối đa5/10phút theo session |
-| readers.php | Admin | GET q,type,status,reset_requested=1,page,per_page=10/20; danh sách id giảm dần |
-| readers.php?action=validate/create | Admin | POST multipart name,email,type,user_code,password,description,avatar bắt buộc |
-| readers.php?action=lock/unlock/reset_password | Admin | POST JSON id; kiểm tra trạng thái/cờ trước update |
-| readers.php?id=... | Admin | DELETE, chặn mọi lịch sử mượn; avatar xóa sau DB |
-| profile.php | User | GET hồ sơ chính mình; POST multipart name + avatar tùy chọn, bỏ qua id/email/type/status từ client |
-| profile.php?action=change_password | User | POST current_password,password,password_confirmation |
+```bash
+php -d opcache.enable_cli=0 -d session.save_path="$PWD/.runtime/sessions" -S 127.0.0.1:8086 -t final-api
+php -d opcache.enable_cli=0 -d session.save_path="$PWD/.runtime/sessions" -S 127.0.0.1:8087 -t final-api
+npm --prefix final-frontend run dev -- --host 127.0.0.1
+```
 
-403 sai quyền; 401 không có/phiên bị thu hồi; 422 validate; 409 trạng thái đã đổi/lịch sử/đã reset; 429 rate; 503 gửi SMTP lỗi (rollback). Riêng 403 có errors.csrf là lỗi xác nhận request, Vue không chuyển sang login như lỗi role.
+Chạy **tuần tự** trong terminal có cùng biến môi trường. Ma trận API đổi tạm cổng SMTP của fixture để thử rollback rồi phục hồi. Không chạy đồng thời với Chrome. `t5-review.php` kiểm tra hai tiến trình PHP để tránh kết quả giả do server đơn luồng.
 
-## B tái sử dụng No9 cho No10
+```bash
+python3 tests/acceptance/run-matrix.py --php "$ACCEPTANCE_PHP" --base http://127.0.0.1:8086 --name audit-t5-linux
+php tests/acceptance/batch.php
+php tests/acceptance/error-logging.php
+node tests/acceptance/e2e.cjs
+php tests/acceptance/t5-review.php
+```
 
-`src/components/ReaderFields.vue` nhận `form`, `errors`, phát event avatar; trường snake_case khớp DB. `common/reader.php::validate_reader()` kiểm tra trường thêm mới; B cần điều chỉnh policy optional password/avatar khi sửa, không dùng nguyên điều kiện bắt buộc của thêm mới. `store_reader_avatar`, `validate_registration_avatar`, `delete_registration_avatar` dùng chung cho upload/cleanup. Trường description bắt buộc khi thêm, tối đa1000; mã ASCII tối đa10.
+`run-matrix.py` chạy cả `php -l`. `e2e.cjs` dùng Chrome khi đặt `ACCEPTANCE_BROWSER=chrome`; có thể dùng `chromium` nếu Playwright đã cài trình duyệt tương ứng. Kết quả và ảnh nằm trong `.runtime/acceptance` và `.runtime/e2e`. Không commit cookie, token, thư, mật khẩu, ảnh hay log. Lệnh cuối **trả 1 trên nền Dev `9c4a348`**: so từng tên ca và dữ liệu với [review C](review-member-c.md), không bỏ qua lỗi khác.
 
-No10 chưa có backend/view/route ở remote B; UI A hiển thị Sửa · Chờ tích hợp. Không viết endpoint sửa user dưới quyền Admin để tránh trùng phần B. Khi B ghép route thì nối nút Sửa sang route chính thức.
+## 3. Kịch bản demo
 
-## C tích hợp
+1. Khách mở `/books`, tìm và xem chi tiết. Thủ thư đăng nhập bằng tài khoản seed trên DB thử, mở đủ 8 ô Admin, thử Back và F5.
+2. Tạo bạn đọc có ảnh ở No9, sửa lại trước khi xác nhận. Tìm ở No8 → Sửa đúng ID → giữ mã, email, mật khẩu và ảnh → lưu → tìm lại. Sau đó đổi ảnh và mật khẩu, xác minh từ cửa sổ bạn đọc. Khóa tài khoản rồi thử điều hướng; mở khóa và đăng nhập lại.
+3. Tự đăng ký ở `/register`, mở thư tại `http://127.0.0.1:8025`, xác nhận kích hoạt rồi thử dùng lại. Đăng nhập, sửa tên/ảnh và đổi mật khẩu tại `/user/profile`. Thử phiên thứ hai.
+4. Đăng xuất → Quên mật khẩu → thủ thư lọc yêu cầu → reset → đăng nhập bằng mật khẩu trong Mailpit → đổi mật khẩu. Không trình chiếu bí mật.
+5. Mượn, gia hạn và trả một đầu sách trên fixture, đối chiếu tồn và lịch sử. Xem trước Batch. Không demo số liệu Dashboard hoặc No18 như tính năng đã tích hợp.
 
-`require_admin()`/`require_user()` xác minh DB mỗi request; gọi `auth_require_csrf()` sau kiểm tra quyền trước thao tác ghi. Không vô hiệu hóa guard để demo. Users.id/type/user_code/status được giữ đúng schema; bổ sung auth_version không làm thay FK.
+## 4. Batch và cron Linux (mẫu, chưa cài)
 
-Giữ `/admin/history` cho C; ledger_history.php và nghiệp vụ view vẫn chưa có. Tra cứu sách thuộc B, sách của tôi và tổng quan thuộc C. Không tạo số liệu giả hoặc link mới tới trang chưa triển khai.
+`php final-api/batch/delete_inactive_users.php` và `--dry-run` đều chỉ thống kê. Kiểm tra ID fixture, thời điểm tạo, `status=0`, không có lịch sử mượn rồi mới dùng `--apply --id=<ID_thử>`. Đối chiếu DB, ảnh và `final-api/batch/log/delete_inactive_users.log`. Mã 0 là thành công, 1 là lỗi, 75 là đang có lượt khác.
 
-## Dữ liệu và runtime
+Khác ví dụ đề: muốn xóa phải dùng **`--apply`**. Chỉ sau khi người vận hành duyệt, xác minh PHP CLI, cấu hình DB riêng của cron, quyền ghi log và quyền dọn ảnh, thay đường dẫn cho đúng máy. Mẫu crontab của tài khoản chạy dịch vụ, phút 0 mỗi giờ:
 
-Không commit db.local.php, mail.local.php, .runtime, node_modules, dist, avatar upload và log. Không copy credential của máy này sang máy khác. Mailpit chỉ loopback:8025; thư không đi Gmail nếu SMTP cấu hình vẫn local. Config B cũ tại .runtime/db.local.before-a.php được giữ nguyên, không mất dữ liệu B.
+```cron
+0 * * * * /usr/bin/php /var/www/final-api/batch/delete_inactive_users.php --apply
+```
 
-Migration auth_version khiến phiên User cũ cần login lại; reset/đổi password và khóa/mở tài khoản tăng phiên bản. Hồ sơ chỉ nhận id từ session. Mật khẩu mới áp dụng policy mạnh theo yêu cầu người dùng; seed login giữ tương thích.
+## 5. Sau review
 
-Task Scheduler fixture đã chạy và gỡ; không để lại task định kỳ. Chỉ bật --apply định kỳ sau khi có quyết định của nhóm và đủ nghiệm thu BB; dry-run sẵn có.
+B (`dtai168`) đã approve bản `9f7f3ac` trên PR #4; nhờ B review phần mới sau đó, không tự approve hoặc merge. [Nội dung cập nhật Issue #3](issue-update.md) tách kiểm thử nhánh A khỏi nghiệm thu Dev.
 
-## Phối hợp B sau khi main được dựng lại
+C cung cấp bản sửa #7–9 và tích hợp #10–11 qua PR riêng. No18/Dashboard còn tại `50c6f03`; không kéo cả nhánh đó vào A. Khi ghép phải tránh route sửa No10 trùng của B, giữ `/books` công khai; đồng bộ tham số lọc quá hạn giữa ledger, Dashboard và API; thử quyền chủ phiếu, hạn/lượt gia hạn, thứ tự/phân trang No18, bốn thẻ và năm phiếu quá hạn lâu nhất. Nhánh C hiện chưa đủ các yêu cầu UI này; có mã không đồng nghĩa đã nghiệm thu.
 
-Không lấy nguyên controller categories từ B để ghi đè: nó trùng code A hiện có ngoại trừ thiếu `auth_require_csrf()` cho non-GET. Giữ guard đó; client dùng services/api.js sẽ tự lấy token cùng cookie. Ba file model/view giống hệt, không có khác biệt nghiệp vụ cần quyết định. B cần mở PR riêng trên main mới; C review B theo quy ước. No10 dùng lại ReaderFields và validation reader, không đổi field/schema hoặc dùng id client cho Hồ sơ. No13/18 gọi auth guard theo role và migration auth_version trước khi tích hợp.
-
-## X?c minh GitHub sau push
-
-GitHub PR #1 remains mergeable/clean and Draft per the prior snapshot; no force-push, approve, or merge was performed.
+B đối chiếu hồ sơ PR #14; các issue #5–11 vẫn giữ nguyên trạng thái. Sáu lỗi C đã tái hiện giống từng dòng trên Dev/A bằng DB riêng ngày 29/12. Chỉ nhóm quyết định merge và nghiệm thu lại trên SHA Dev mới; Issue #3 giữ mở đến lúc đó.

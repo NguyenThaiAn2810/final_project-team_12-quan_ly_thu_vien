@@ -43,26 +43,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
             throw new ApiException(404, 'Không tìm thấy bạn đọc.');
         }
 
-        $body = read_registration_body();
-        $errors = [];
-        $input = null;
-        try {
-            $input = validate_reader_update($body);
-        } catch (ApiException $e) {
-            $errors = $e->errors;
-        }
-
-        $avatar = null;
-        try {
-            $avatar = validate_registration_avatar();
-        } catch (ApiException $e) {
-            $errors = array_merge($errors, $e->errors);
-        }
-
-        if ($errors !== []) {
-            throw new ApiException(422, 'Vui lòng kiểm tra thông tin bạn đọc.', $errors);
-        }
-
+        [$input, $avatar] = read_reader_form(true);
         $model->assertUnique($input, $id);
 
         if ($action === 'validate') {
@@ -80,13 +61,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         json_response(true, 'Bạn đã cập nhật thành công người dùng.', $updated);
     }
 
-    // No9: Thủ thư thêm bạn đọc mới (A phụ trách — giữ nguyên hành vi)
+    // No9: báo cả lỗi ảnh và lỗi trường trong cùng lần xác nhận.
     if (in_array($action, ['create', 'validate'], true)) {
-        $input = validate_reader(read_registration_body());
-        $avatar = validate_registration_avatar();
-        if (!$avatar) {
-            throw new ApiException(422, 'Hãy chọn avatar.', ['avatar' => 'Hãy chọn avatar.']);
-        }
+        [$input, $avatar] = read_reader_form(false);
         $model->assertUnique($input);
         if ($action === 'validate') {
             json_response(true, 'Thông tin hợp lệ.');
@@ -103,8 +80,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         json_response(true, 'Đã cập nhật trạng thái.');
     }
     if ($action === 'reset_password') {
-        $model->resetPassword($id);
-        json_response(true, 'Đã gửi mật khẩu mới tới email bạn đọc.');
+        $email = $model->resetPassword($id);
+        json_response(true, "Đã gửi mật khẩu mới tới $email.");
     }
 
     throw new ApiException(400, 'Thao tác không hợp lệ.');

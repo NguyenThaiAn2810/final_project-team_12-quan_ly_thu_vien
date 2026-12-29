@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import api from '@/services/api';
+import { avatarError, passwordRules, readerErrors } from '@/services/readerValidation';
 
 const step = ref(1);
 const form = reactive({ name: '', email: '', password: '', password_confirmation: '' });
@@ -14,13 +15,7 @@ const avatarPreview = ref('');
 const formElement = ref(null);
 const stepHeading = ref(null);
 const emailSent = ref('');
-const rules = computed(() => [
-  { label: 'Từ 8 đến 32 ký tự', valid: Array.from(form.password).length >= 8 && Array.from(form.password).length <= 32 },
-  { label: 'Có chữ hoa (A–Z)', valid: /\p{Lu}/u.test(form.password) },
-  { label: 'Có chữ thường (a–z)', valid: /\p{Ll}/u.test(form.password) },
-  { label: 'Có số (0–9)', valid: /\p{Nd}/u.test(form.password) },
-  { label: 'Có ký tự đặc biệt (ví dụ: ! @ # $)', valid: /[\p{P}\p{S}]/u.test(form.password) },
-]);
+const rules = computed(() => passwordRules(form.password));
 const confirmationMatches = computed(() => form.password_confirmation !== '' && form.password === form.password_confirmation);
 
 function releasePreview() {
@@ -32,32 +27,29 @@ onBeforeUnmount(() => {
   form.password = '';
   form.password_confirmation = '';
 });
+const avatarInput = ref(null);
+function clearAvatar() {
+  delete errors.value.avatar;
+  releasePreview();
+  avatar.value = null;
+  avatarInput.value.value = '';
+}
 function selectAvatar(event) {
   delete errors.value.avatar;
   releasePreview();
   avatar.value = null;
   const file = event.target.files?.[0];
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) errors.value.avatar = 'Avatar không vượt quá 2MB.';
-  else if (!/\.(jpe?g|png|gif)$/i.test(file.name) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
-    errors.value.avatar = 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.';
-  } else {
+  const problem = avatarError(file);
+  if (problem) errors.value.avatar = problem;
+  else {
     avatar.value = file;
     avatarPreview.value = URL.createObjectURL(file);
   }
   if (errors.value.avatar) event.target.value = '';
 }
 function validateForm() {
-  const next = {};
-  const name = form.name.trim();
-  const email = form.email.trim();
-  if (!name) next.name = 'Hãy nhập họ và tên.';
-  else if (Array.from(name).length > 100 || /\p{C}/u.test(name)) next.name = 'Họ và tên không quá 100 ký tự và không chứa ký tự điều khiển.';
-  if (!email) next.email = 'Hãy nhập email.';
-  else if (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = 'Email phải đúng định dạng và không quá 100 ký tự.';
-  if (!form.password) next.password = 'Hãy nhập mật khẩu.';
-  else if (rules.value.some(rule => !rule.valid)) next.password = 'Mật khẩu phải đủ 8–32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
-  else if (new TextEncoder().encode(form.password).length > 72 || /\p{C}/u.test(form.password)) next.password = 'Mật khẩu tối đa 72 byte và không chứa ký tự điều khiển.';
+  const next = readerErrors(form);
   if (!form.password_confirmation) next.password_confirmation = 'Hãy nhập lại mật khẩu.';
   else if (!confirmationMatches.value) next.password_confirmation = 'Mật khẩu nhập lại không khớp.';
   if (errors.value.avatar) next.avatar = errors.value.avatar;
@@ -103,7 +95,8 @@ async function submit() {
     }
   } catch (err) {
     errors.value = err.errors || {};
-    message.value = err.status >= 500 ? 'Chưa thể hoàn tất đăng ký hoặc gửi email kích hoạt. Vui lòng thử lại sau.' : err.message;
+    message.value = err.status === 503 ? 'Không gửi được email kích hoạt, vui lòng thử lại sau.'
+      : !err.status || err.status >= 500 ? 'Chưa thể hoàn tất đăng ký. Vui lòng thử lại sau.' : err.message;
     if (err.status === 422) { await changeStep(1); await focusFirstError(); }
   } finally { submitting.value = false; }
 }
@@ -128,15 +121,10 @@ async function submit() {
       <p v-if="message" class="alert alert-error" role="alert">{{ message }}</p>
       <form v-if="step < 3" ref="formElement" novalidate :aria-busy="submitting" @submit.prevent="submit">
         <fieldset :disabled="submitting">
-          <template v-if="step === 1">
-            <div class="field-group">
-              <label class="field-label" for="register-name">Họ và tên <span class="req">*</span></label>
-              <input id="register-name" v-model="form.name" name="name" class="input" autocomplete="name" maxlength="100" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : undefined" placeholder="Nhập họ và tên" />
-              <span v-if="errors.name" id="name-error" class="field-error">{{ errors.name }}</span>
-            </div>
+          <div v-show="step === 1">
             <div class="field-group">
               <label class="field-label" for="register-email">Email <span class="req">*</span></label>
-              <input id="register-email" v-model="form.email" name="email" class="input" type="email" autocomplete="email" maxlength="100" :aria-invalid="!!errors.email" :aria-describedby="errors.email ? 'email-error' : 'email-hint'" placeholder="ban@example.com" />
+              <input id="register-email" v-model="form.email" name="email" class="input" type="email" autocomplete="email" :aria-invalid="!!errors.email" :aria-describedby="errors.email ? 'email-error' : 'email-hint'" placeholder="ban@example.com" />
               <span v-if="errors.email" id="email-error" class="field-error">{{ errors.email }}</span>
               <span v-else id="email-hint" class="field-hint">Dùng để đăng nhập và nhận email kích hoạt tài khoản.</span>
             </div>
@@ -156,22 +144,34 @@ async function submit() {
               <span v-else-if="confirmationMatches" class="confirmation-ok">✓ Mật khẩu trùng khớp</span>
             </div>
             <div class="field-group">
+              <label class="field-label" for="register-name">Họ và tên <span class="req">*</span></label>
+              <input id="register-name" v-model="form.name" name="name" class="input" autocomplete="name" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : undefined" placeholder="Nhập họ và tên" />
+              <span v-if="errors.name" id="name-error" class="field-error">{{ errors.name }}</span>
+            </div>
+            <div class="field-group">
               <label class="field-label" for="register-avatar">Ảnh đại diện <span class="optional">(không bắt buộc)</span></label>
-              <input id="register-avatar" type="file" name="avatar" accept=".jpg,.jpeg,.png,.gif" :aria-invalid="!!errors.avatar" :aria-describedby="errors.avatar ? 'avatar-error' : 'avatar-hint'" @change="selectAvatar" />
+              <input id="register-avatar" ref="avatarInput" type="file" name="avatar" accept=".jpg,.jpeg,.png,.gif" :aria-invalid="!!errors.avatar" :aria-describedby="errors.avatar ? 'avatar-error' : 'avatar-hint'" @change="selectAvatar" />
               <span v-if="errors.avatar" id="avatar-error" class="field-error">{{ errors.avatar }}</span>
               <span v-else id="avatar-hint" class="field-hint">JPG, PNG hoặc GIF · Tối đa 2MB.</span>
               <img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Xem trước ảnh đại diện" />
+              <button v-if="avatar || errors.avatar" type="button" class="btn btn-sm" @click="clearAvatar">Bỏ ảnh</button>
             </div>
-          </template>
-          <template v-else>
+          </div>
+          <template v-if="step === 2">
             <p class="page-subtitle">Kiểm tra thông tin trước khi tạo tài khoản.</p>
-            <dl class="confirmation"><dt>Họ và tên</dt><dd>{{ form.name }}</dd><dt>Email</dt><dd>{{ form.email }}</dd><dt>Mật khẩu</dt><dd>•••••••• <span class="field-hint">Đáp ứng các điều kiện bảo mật</span></dd><dt>Nhập lại mật khẩu</dt><dd>••••••••</dd><dt>Ảnh đại diện</dt><dd><img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Ảnh đại diện đã chọn" /><span v-else>Dùng ảnh mặc định</span></dd></dl>
+            <dl class="confirmation">
+              <dt>Email</dt><dd>{{ form.email }}</dd>
+              <dt>Mật khẩu</dt><dd>•••••••• <span class="field-hint">Đáp ứng các điều kiện bảo mật</span></dd>
+              <dt>Nhập lại mật khẩu</dt><dd>••••••••</dd>
+              <dt>Họ và tên</dt><dd>{{ form.name }}</dd>
+              <dt>Ảnh đại diện</dt><dd><img v-if="avatarPreview" class="avatar-preview" :src="avatarPreview" alt="Ảnh đại diện đã chọn" /><span v-else>Dùng ảnh mặc định</span></dd>
+            </dl>
             <p class="alert alert-info">Sau khi đăng ký, hãy mở email kích hoạt trong vòng 24 giờ để có thể đăng nhập.</p>
           </template>
           <div class="actions"><button v-if="step === 2" class="btn" type="button" @click="changeStep(1)">Sửa lại</button><button class="btn btn-primary submit" type="submit">{{ submitting ? 'Đang xử lý…' : step === 1 ? 'Xác nhận thông tin →' : 'Đăng ký tài khoản' }}</button></div>
         </fieldset>
       </form>
-      <div v-else class="complete" role="status"><span class="success-mark" aria-hidden="true">✓</span><p>Email kích hoạt đã được gửi tới <strong>{{ emailSent }}</strong>.</p><p>Kiểm tra hộp thư đến và thư rác. Liên kết có hiệu lực trong 24 giờ.</p><RouterLink class="btn btn-primary" to="/login">Đến trang đăng nhập</RouterLink></div>
+      <div v-else class="complete" role="status"><span class="success-mark" aria-hidden="true">✓</span><p>Email kích hoạt đã được gửi tới <strong>{{ emailSent }}</strong>.</p><p>Vui lòng bấm vào liên kết trong email trong vòng 24 giờ.</p><RouterLink class="btn btn-primary" to="/login">Đến trang đăng nhập</RouterLink></div>
       <p v-if="step < 3" class="login-prompt">Đã có tài khoản? <RouterLink to="/login">Đăng nhập</RouterLink></p>
     </div>
   </section>

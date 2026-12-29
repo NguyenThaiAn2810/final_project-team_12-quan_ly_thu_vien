@@ -10,6 +10,7 @@ export const authRoutes = [
     component: () => import('@/views/auth/RegisterView.vue'),
     meta: { title: 'Đăng ký bạn đọc', public: true },
   },
+  { path: '/final-api/user/activate.php', redirect: { name: 'activate' } },
   {
     path: '/activate',
     name: 'activate',
