@@ -20,7 +20,8 @@ B `dtai168` đã **APPROVED `9f7f3ac`** ngày 28/12/2026. Giữ nguyên review/b
 - Batch **14**, log **1** đạt; không bật cron.
 - `t5-review.php`: phần A **3 đạt**, C **16 đạt/6 lỗi**, exit 1. Chạy lại trên Dev/A với DB/session riêng, đầu ra khớp từng dòng.
 - Ubuntu 24.04.5, PHP 8.6.1/Argon2id, MySQL 8.4.13, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Vite 6.4.6, Chrome 157, Playwright 1.66.1, Mailpit 1.35.1. Xác minh cấu hình CLI và cả hai PHP server trước khi test ghi dữ liệu.
-- Chi tiết, lệnh và giới hạn: [test-report.md](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/docs/member-a/test-report.md). Chưa thử riêng lỗi SQL sau upload hồ sơ, SMTP Internet, Windows/Edge, Apache production hoặc cron thật.
+- Bổ sung 10 kiểm tra biên đạt (không cộng vào runner): cùng bạn đọc sau No10 thay ảnh/mật khẩu, đăng nhập/hồ sơ, khóa/mở/quên/reset; ép lỗi SQL sau upload hồ sơ xác nhận rollback DB, giữ ảnh cũ, dọn ảnh mới, rồi cập nhật lại thành công. Chỉ dùng trigger/ID giả trên DB thử và đã dọn sạch.
+- Chi tiết, lệnh và giới hạn: [test-report.md](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/docs/member-a/test-report.md). Chưa thử SMTP Internet, Windows/Edge, Apache production hoặc cron thật.
 
 ### Phụ thuộc và điều kiện merge
 
