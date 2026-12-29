@@ -1,4 +1,64 @@
-# Kết quả kiểm thử T5 — 28/12/2026
+# Kết quả kiểm thử T5
+
+## Lượt mới ngày 29/12/2026 — sau review B
+
+Mã ứng dụng và test: `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be`; nền Dev: `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`. Test chạy trên snapshot cô lập từ A `9f7f3ac` cộng đúng sáu tệp sửa; đã đối chiếu byte với sáu tệp được commit. Không dùng lại kết quả 28/12.
+
+Ubuntu 24.04.5 LTS; PHP 8.6.1 CLI/cli-server có `pdo_mysql`, `mbstring`, `curl`, `ctype`, `fileinfo`, OpenSSL và Argon2id; MySQL 8.4.13; Mailpit 1.35.1; Node 26.14.0; npm 11.21.3; Vue 3.5.47; Vite 6.4.6; Playwright 1.66.1; Google Chrome 157.0.8103.38.
+
+### Cô lập và lệnh đã chạy
+
+MySQL được khởi tạo mới trong `.runtime/review-20261229/mysql-data`, chỉ loopback 3317. A dùng DB `quan_ly_thu_vien_test_a_20261229_140328`; đối chứng Dev dùng `quan_ly_thu_vien_test_a_20261229_140341`. Cả hai khởi tạo schema/seed rồi `fixture.php seed-e2e`, không dùng DB nhóm. Mailpit riêng 1025/8025, không relay; PHP hai tiến trình 8086/8087, Vite 5173. Đã đọc cấu hình thực tế bằng CLI và HTTP probe trên **cả hai server của từng bản** trước khi chạy test ghi dữ liệu: đúng tên DB/cổng, SMTP loopback, link `/activate`, PHP/Argon2id và thư mục session riêng A/Dev. Probe tạm đã xóa.
+
+Các lệnh dưới chạy ở gốc snapshot A, với biến môi trường theo [handover](handover.md). `$ACCEPTANCE_PHP` là wrapper PHP 8.6.1 app-local đã kiểm tra; PATH trỏ Node 26.
+
+| Lệnh/runner | PASS | FAIL |
+|---|---:|---:|
+| `run-matrix.py --php "$ACCEPTANCE_PHP" --base http://127.0.0.1:8086 --name review-20261229` → `tests/member-a-api.php` | 109 | 0 |
+| Cùng matrix → `tests/auth-api.php` | 39 | 0 |
+| Cùng matrix → `tests/registration-api.php` | 61 | 0 |
+| Cùng matrix → `php -l` | 40 tệp | 0 |
+| `node tests/auth-store.mjs` | 8 | 0 |
+| `node tests/member-a-ui.mjs` | 16 | 0 |
+| `node tests/registration-render.mjs` | 5 | 0 |
+| `node tests/profile-validation.mjs` | 10 | 0 |
+| `php tests/acceptance/batch.php` | 14 | 0 |
+| `php tests/acceptance/error-logging.php` | 1 | 0 |
+| `ACCEPTANCE_VITE=1 ACCEPTANCE_BROWSER=chrome node tests/acceptance/e2e.cjs` | 29 | 0 |
+| `php tests/acceptance/t5-review.php` · A | 3 | 0 |
+| Cùng T5 · C | 16 | 6 |
+
+`npm ci` và `npm run build` đạt trên snapshot A, 76 module được build. Có cảnh báo allowScripts của esbuild; không đổi dependency/chính sách. E2E ghi 0 lỗi browser, 0 HTTP bất thường, 0 request thất bại.
+
+### Ca biên và tích hợp đã chạy
+
+- API: 100 ký tự sau trim được nhận; 101 ký tự trả đúng lỗi email 422. Sáu lần email quá dài không tiêu tốn hạn mức; lần gửi hợp lệ thứ 6 vẫn bị 429 theo ca cũ. Không bỏ assertion cũ; cập nhật kỳ vọng email quá dài theo hợp đồng mới.
+- Hồ sơ: ID không tồn tại, chưa kích hoạt, bị khóa đều 401 trước khi lưu ảnh; transaction được rollback, tệp nguồn giữ nguyên. Các ca giữ/thay ảnh và dọn ảnh cũ, đổi mật khẩu/thu hồi phiên vẫn đạt. Chưa chèn lỗi SQL sau upload để thử riêng nhánh dọn ảnh khi UPDATE thất bại.
+- No9 → tìm No8 → Sửa đúng ID No10 → đổi tên giữ email/mã, bỏ trống ảnh/mật khẩu được giữ; trùng email/mã người khác bị chặn. API thử thay ảnh/mật khẩu, đăng nhập mới; Chrome thử email local-part trong dấu nháy giữ nguyên khi sửa tên. Khóa/mở, quên/reset, hồ sơ sau đổi và thu hồi phiên đều được chạy trong các runner.
+- Khách và bạn đọc đều tìm, lọc còn sách và mở chi tiết `/books` trong Chrome. Các ca danh mục/kho trong E2E đạt; không suy ra đã nghiệm thu toàn bộ B/C.
+- Chrome mở tám đích Admin, Back/F5 ở 1366/768/390 px; kiểm tra layout, ảnh thực tế hồ sơ và giao diện quên mật khẩu. Thử trực tiếp lỗi 101 ký tự trên trang quên mật khẩu, thấy đúng thông báo.
+- Batch chỉ fixture giả: mặc định/`--dry-run` không xóa; `--apply --id` mới xóa tài khoản đủ điều kiện và ảnh, bỏ qua active/locked/recent/history, khóa chạy chồng, tham số lỗi và log. Không bật cron hệ thống.
+
+### Đối chứng C mới trên Dev
+
+Chạy nguyên `tests/acceptance/t5-review.php` trên hai PHP server của snapshot Dev, DB/session riêng. Chỉ chép harness `t5-review.php`, `fixture.php`, `csrf.php`, không chép mã nghiệp vụ A. Dev và A đều **exit 1**, mỗi bản A 3 PASS, C 16 PASS/6 FAIL; `diff -u review-dev.log review-a.log` không có khác biệt.
+
+| Ca | Dev `9c4a348` và A `a338a26` |
+|---|---|
+| `C-duplicate` | HTTP 201 thay vì 409, tồn 5 → 4 |
+| `C-overdue` | HTTP 201 thay vì 409, tồn 6 → 5 |
+| `C-group-1-3` | SQL 2, API total 31 |
+| `C-group-4-7` | SQL 1, API total 31 |
+| `C-group-8-14` | SQL 1, API total 31 |
+| `C-group-15+` | SQL 1, API total 31 |
+
+Sáu lỗi nền thuộc #7–9; tham số `overdue_group` vẫn là đề xuất, cần C chốt hợp đồng thay vì sửa test để PASS. No18/Dashboard chưa vào Dev, không chạy `--t5` với API giả. Chưa kiểm thử lại các chức năng đó trên nhánh riêng C.
+
+### Bằng chứng và giới hạn lượt này
+
+Log/JSON/ảnh mới giữ local dưới `.runtime/review-20261229/`, không commit dữ liệu, thư, cookie, token hoặc ảnh thử. Báo cáo này ghi đầu ra đã quan sát; các kết quả Windows và ngày 28/12 bên dưới là lịch sử riêng. Không chạy SMTP Internet, Apache production, Windows/Edge, cron thật hoặc toàn bộ nghiệm thu trên Dev sau merge. Không có CI trong repo; local PASS không thay review B.
+
+## Lịch sử ngày 28/12/2026
 
 Ứng dụng `4f4803886a2ecc79d21a4ccd4fc8c61d9faba642`, bộ test `12f0471a1b6f171e54d7dfed0c6830fd9f88ecbe`. Chạy trên nội dung worktree trước khi tách commit; thay đổi cuối ở bộ SSR được chạy lại trên repo. Không cộng kết quả cũ, ca đối chứng hoặc thử bổ sung vào số ca của runner.
 

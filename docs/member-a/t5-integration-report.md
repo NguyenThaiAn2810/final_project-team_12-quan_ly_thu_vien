@@ -1,5 +1,26 @@
 # T5 — nghiệm thu phần A và tích hợp với Dev
 
+## Cập nhật ngày 29/12/2026 — sau review B
+
+- A trước lượt này: `9f7f3ac48875a462c831af0ef7c5f787b0e7c9d4`; Dev sau fetch: `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`. Dev đã là ancestor của A, không merge lại. Workspace ban đầu sạch; đã tạo backup local duy nhất trước khi làm.
+- B (`dtai168`) **APPROVED** đúng `9f7f3ac` ngày 28/12. PR #4 vẫn mở, không Draft. Commit sửa ứng dụng và test mới: `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be`; **cần B review lại phần thay đổi**, không coi approve cũ là duyệt commit mới.
+- Áp dụng góp ý 1: email quên mật khẩu tối đa 100 ký tự sau trim, cả Vue/PHP; 101 ký tự trả 422 trước khi tính hạn mức. Áp dụng góp ý 2: khóa/đọc tài khoản hoạt động trước khi lưu ảnh hồ sơ; giữ rollback, dọn ảnh mới khi lỗi và dọn ảnh cũ sau commit.
+- Giữ nguyên góp ý 3 (`avatar.name`): No9 chỉ vào bước 2 sau kiểm tra ảnh bắt buộc ở Vue và PHP; không có thao tác bỏ ảnh trong bước xác nhận. `CREATE01`, `CREATE-required` và `E2E10` kiểm tra thiếu ảnh/đi lại giữa hai bước, đều đạt. Không thêm nhánh phòng thủ cho trạng thái không xảy ra qua UI.
+- Sửa thêm hồi quy tích hợp A: regex Vue không chấp nhận email local-part trong dấu nháy mà PHP chấp nhận. Vue giữ kiểm tra bắt buộc/độ dài, để `FILTER_VALIDATE_EMAIL` kiểm tra cú pháp. API và Chrome đã thử No10 giữ nguyên email dạng `"a@b"@example.com` khi sửa tên.
+- `9b1cbc7a1c215eab0dbebfe1a317a02ef04f0ff0` bổ sung đầy đủ Phan Thanh Dũng / Dương Văn Tài / Nguyễn Thái An và phạm vi trong README, assigne_list; không thay BB/NC hoặc hạn nộp.
+
+### Kiểm thử mới và giới hạn
+
+API A/auth/registration **109/39/61 đạt**; JS store/UI/SSR/No16 **8/16/5/10 đạt**; Chrome **29 đạt**; Batch **14 đạt**; log **1 đạt**; lint **40/40**, `npm ci` và build đạt. Xem [báo cáo mới](test-report.md). Không cộng với lịch sử bên dưới.
+
+`t5-review.php` trên A và Dev đều exit 1: A 3 đạt, C 16 đạt/6 lỗi; đầu ra khớp từng dòng. Mượn trùng 201 (tồn 5 → 4), đang quá hạn vẫn mượn 201 (6 → 5), bốn nhóm quá hạn SQL 2/1/1/1 nhưng API total 31 mỗi nhóm. Đây là lỗi nền #7–9, không phải hồi quy sau sửa A.
+
+No18 và Dashboard vẫn chỉ có trên `origin/feat/t5-my-loans-dashboard` tại `50c6f0327a0c618b83a29db82cf7972d7dcedbe5`, chưa vào Dev. Khi C tích hợp: tránh route No10 trùng, giữ `/books` công khai; chốt bộ lọc quá hạn xuyên UI/API, thứ tự/phân trang và quyền chủ phiếu No18; bổ sung bốn thẻ, liên kết quá hạn và năm phiếu lâu nhất. Không ghép nhánh C vào A, không thêm nút hoặc dữ liệu giả. Hồ sơ B PR #14 còn mở; không thay trạng thái #5–11.
+
+Nghiệm thu trên Dev mới vẫn chờ nhóm. Chưa thử SMTP Internet, cron thật, Apache production hoặc Windows trong lượt này; không có GitHub checks/CI được cấu hình trong repo ở lần kiểm tra.
+
+## Lịch sử ngày 28/12/2026
+
 28/12/2026 · [PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) · [Issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/issues/3) · `feat/a-t5-home-integration` → `Dev`
 
 **Sẵn sàng để B review phần A.** Chưa phải kết quả nghiệm thu chung trên Dev. Nền `9c4a348`, bản A trước audit `b350dac`, mã ứng dụng sau sửa `4f48038`, bộ kiểm thử `12f0471`. [Chi tiết Git](git-integration-report.md) · [Kết quả kiểm thử](test-report.md) · [Chạy Linux và demo](handover.md) · [Review C](review-member-c.md).

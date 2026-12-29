@@ -2,6 +2,14 @@
 
 [Checklist BB/NC](t5-integration-report.md) · [Kết quả theo bộ test](test-report.md) · [Ba conflict](git-integration-report.md) · [Review C](review-member-c.md) · [Windows](windows-setup.md)
 
+## Trạng thái bàn giao ngày 29/12/2026
+
+B đã approve `9f7f3ac`; mã/test mới `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be` cần B xem lại. Dev vẫn `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`, đã là ancestor nên không merge lại. Tên/phân công đầy đủ trong README và assigne_list tại `9b1cbc7`.
+
+Lượt mới dùng hai snapshot, hai DB/session riêng trong `.runtime/review-20261229/`; **không tái sử dụng hoặc ghi đè** `.runtime/acceptance`/cấu hình đã có của người dùng. Khi chạy lại, tạo checkout và instance thử mới; lệnh dưới giả định checkout đó chưa có cấu hình fixture. Dừng nếu đã có config, chọn checkout thử khác. Trước test ghi DB phải xác minh cấu hình CLI và cả PHP 8086/8087; không chỉ suy ra từ biến môi trường của terminal.
+
+Email quên mật khẩu tối đa 100 ký tự sau trim; Vue để PHP kiểm tra cú pháp email. Hồ sơ chỉ lưu ảnh sau khi khóa/đọc được tài khoản hoạt động. No9 giữ `avatar.name` vì bước xác nhận yêu cầu ảnh hợp lệ. API/Chrome đã kiểm tra các trường hợp này; xem [báo cáo 29/12](test-report.md).
+
 ## 1. Cô lập trước khi ghi
 
 Dùng một checkout sạch, **MySQL thử riêng** tại `127.0.0.1:3317` (hoặc 3307) và Mailpit riêng. Không dùng database đang phát triển. `fixture.php prepare` cần tài khoản `root` cục bộ không mật khẩu theo cấu hình thử của nhóm; chỉ dùng trên instance cô lập, không nới quyền trên DB thật. Lệnh tạo `quan_ly_thu_vien_test_a_YYYYMMDD_HHMMSS` rồi nhập schema/seed vào DB mới. Không nhập `seed.sql` trực tiếp vào DB có dữ liệu. Không ghi đè cấu hình đã tồn tại.
@@ -84,4 +92,8 @@ Khác ví dụ đề: muốn xóa phải dùng **`--apply`**. Chỉ sau khi ngư
 
 ## 5. Sau review
 
-B review A trên PR #4. C cung cấp bản sửa #7–9 và tích hợp #10–11; A kiểm tra lại. Chỉ nhóm quyết định merge và nghiệm thu trên SHA Dev mới. [Bản nháp Issue #3](issue-update.md) chưa đăng.
+B (`dtai168`) đã approve bản `9f7f3ac` trên PR #4; nhờ B review phần mới sau đó, không tự approve hoặc merge. [Nội dung cập nhật Issue #3](issue-update.md) tách kiểm thử nhánh A khỏi nghiệm thu Dev.
+
+C cung cấp bản sửa #7–9 và tích hợp #10–11 qua PR riêng. No18/Dashboard còn tại `50c6f03`; không kéo cả nhánh đó vào A. Khi ghép phải tránh route sửa No10 trùng của B, giữ `/books` công khai; đồng bộ tham số lọc quá hạn giữa ledger, Dashboard và API; thử quyền chủ phiếu, hạn/lượt gia hạn, thứ tự/phân trang No18, bốn thẻ và năm phiếu quá hạn lâu nhất. Nhánh C hiện chưa đủ các yêu cầu UI này; có mã không đồng nghĩa đã nghiệm thu.
+
+B đối chiếu hồ sơ PR #14; các issue #5–11 vẫn giữ nguyên trạng thái. Sáu lỗi C đã tái hiện giống từng dòng trên Dev/A bằng DB riêng ngày 29/12. Chỉ nhóm quyết định merge và nghiệm thu lại trên SHA Dev mới; Issue #3 giữ mở đến lúc đó.

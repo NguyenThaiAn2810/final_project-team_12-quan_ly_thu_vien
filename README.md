@@ -12,9 +12,9 @@ Dự án gồm API PHP (`final-api`), giao diện Vue 3 (`final-frontend`) và M
 
 Đây là phạm vi phân công, không phải xác nhận hoàn thành. Batch và các mục NC là tùy chọn theo [bảng phân công](assigne_list.md).
 
-## T5 — kiểm tra tích hợp ngày 28/12/2026
+## T5 — kiểm tra tích hợp ngày 29/12/2026
 
-[PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) đề nghị B review phần A trên nền `Dev` tại `9c4a348`. No10 và No17 của B đã có trong Dev. Sáu ca No11–12 chưa đạt trên cả Dev và A; No18 và Dashboard chờ C. Đây chưa phải nghiệm thu cả nhóm.
+[PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) vẫn mở vào `Dev` tại `9c4a348`. B (`dtai168`) đã approve bản `9f7f3ac`; bản sửa mới `a338a26` xử lý góp ý email/hồ sơ và hồi quy validation No10, cần B xem lại. No10 và No17 của B đã có trong Dev. Sáu ca No11–12 tiếp tục lỗi giống nhau khi đối chứng mới trên Dev và A; No18 và Dashboard còn ở nhánh C riêng. Đây chưa phải nghiệm thu cả nhóm.
 
 Xem [checklist theo màn hình](docs/member-a/t5-integration-report.md), [chạy Linux và demo](docs/member-a/handover.md), [kết quả kiểm thử](docs/member-a/test-report.md), [review C](docs/member-a/review-member-c.md) và [cách chạy trên Windows](docs/member-a/windows-setup.md). PHP cần hỗ trợ Argon2id để lưu mật khẩu bạn đọc mới; tài khoản bcrypt cũ vẫn dùng được.
 

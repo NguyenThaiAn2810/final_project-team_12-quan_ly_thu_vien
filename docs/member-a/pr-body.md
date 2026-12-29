@@ -1,3 +1,43 @@
+## Cập nhật sau review B — 29/12/2026
+
+PR này tiếp tục dùng `feat/a-t5-home-integration` → **Dev**, không tạo PR trùng hoặc tự merge. A trước lượt này `9f7f3ac48875a462c831af0ef7c5f787b0e7c9d4`, Dev sau fetch `9c4a348ee2b7ed3413ceb443c7aadc6f331285df`; Dev đã là ancestor, không merge lại.
+
+### Review và thay đổi mới
+
+B `dtai168` đã **APPROVED `9f7f3ac`** ngày 28/12/2026. Giữ nguyên review/bình luận đó. **Có mã mới sau approve: `a338a267046d2b1e01b7d7aaec07b92f4b4ab3be`; nhờ B review lại phần thay đổi.**
+
+1. Áp dụng góp ý email quên mật khẩu: Vue/PHP tối đa 100 ký tự sau trim; 101 trả 422 trước khi tính quota. API và Chrome thử 100/101, sáu lần sai không tiêu tốn quota.
+2. Áp dụng góp ý hồ sơ: kiểm tra tài khoản hoạt động trong khóa dòng trước khi lưu ảnh; giữ rollback/dọn ảnh. API thử missing/pending/locked và các ca giữ/thay ảnh.
+3. Giữ `avatar.name` ở No9: ảnh bắt buộc được Vue/PHP xác minh trước bước 2, bước xác nhận không có thao tác bỏ ảnh. Các ca thiếu ảnh và đi lại hai bước đạt; không thêm xử lý trạng thái không thể tới qua UI.
+4. Sửa hồi quy tích hợp A: Vue không chặn email local-part trong dấu nháy mà PHP chấp nhận; cú pháp do PHP kiểm tra, Vue vẫn kiểm tra bắt buộc/độ dài. API và Chrome No10 giữ nguyên email dạng `"a@b"@example.com` khi chỉ sửa tên.
+5. `9b1cbc7` bổ sung đủ tên/phạm vi A — Phan Thanh Dũng, B — Dương Văn Tài, C — Nguyễn Thái An trong [README.md](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/README.md) và [assigne_list.md](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/assigne_list.md), giữ BB/NC và T2/T4/T5.
+
+### Kết quả mới ngày 29/12
+
+- PHP lint 40/40; `npm ci`, build Vue đạt.
+- API `member-a-api` **109**, `auth-api` **39**, `registration-api` **61** đạt.
+- JS store/UI/SSR/No16 **8/16/5/10** đạt; Chrome **29** đạt, không lỗi browser/HTTP bất thường/request thất bại.
+- Batch **14**, log **1** đạt; không bật cron.
+- `t5-review.php`: phần A **3 đạt**, C **16 đạt/6 lỗi**, exit 1. Chạy lại trên Dev/A với DB/session riêng, đầu ra khớp từng dòng.
+- Ubuntu 24.04.5, PHP 8.6.1/Argon2id, MySQL 8.4.13, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Vite 6.4.6, Chrome 157, Playwright 1.66.1, Mailpit 1.35.1. Xác minh cấu hình CLI và cả hai PHP server trước khi test ghi dữ liệu.
+- Chi tiết, lệnh và giới hạn: [test-report.md](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/blob/feat/a-t5-home-integration/docs/member-a/test-report.md). Chưa thử riêng lỗi SQL sau upload hồ sơ, SMTP Internet, Windows/Edge, Apache production hoặc cron thật.
+
+### Phụ thuộc và điều kiện merge
+
+No10/No17 B đã vào Dev; giữ GET chi tiết, validate/update theo ID, giữ ảnh/mật khẩu, trùng loại trừ chính mình, reset trả email, `/books` công khai. E2E đã chạy No9 → No8 → No10, khóa/mở/reset và OPAC cho khách/bạn đọc; không tuyên bố nghiệm thu toàn bộ B/C.
+
+Sáu lỗi nền #7–9 cùng kết quả trên Dev và A: mượn trùng 201/tồn 5 → 4; quá hạn vẫn mượn 201/6 → 5; bốn nhóm SQL 2/1/1/1 nhưng API total 31 mỗi nhóm. `overdue_group` chưa là hợp đồng đã chốt, cần C xử lý đồng bộ UI/API.
+
+No18/Dashboard (#10–11) còn ở `origin/feat/t5-my-loans-dashboard` tại `50c6f03`, chưa vào Dev/A. Không ghép nhánh C hoặc tạo dữ liệu/nút giả. Cần kiểm tra lại route trùng No10, chủ phiếu/gia hạn/phân trang No18, bốn thẻ/link lọc quá hạn và năm phiếu lâu nhất khi C tích hợp. PR #14 hồ sơ B còn mở; không đóng #5–11.
+
+Không có workflow/check CI được cấu hình ở lần kiểm tra; kết quả trên là local. Issue #3 giữ mở chờ nghiệm thu trên Dev mới. **Không tự merge PR.**
+
+---
+
+## Lịch sử trước review — 28/12/2026
+
+Các mục 1–15 dưới đây giữ kết quả và checklist thời điểm gửi B review; không thay kết quả mới ở trên.
+
 ## 1. Mục tiêu
 
 Đề nghị B review phần A của T5 trên nhánh `feat/a-t5-home-integration` → `Dev`. Đã ghép `origin/Dev` tại `9c4a348` vào A bằng `160357f`. Đây là kết quả kiểm tra trên nhánh A, chưa phải nghiệm thu bản ghép của cả nhóm.
