@@ -58,9 +58,19 @@ Mốc trong bảng là **hạn nộp cộng dồn**. Dòng có T2/T4 chỉ yêu 
 
 ## No4 — Quản lý thư viện
 
+### Thành viên nhóm 12 và trách nhiệm
+
+| Thành viên | Phạm vi trách nhiệm |
+|---|---|
+| **A — Phan Thanh Dũng** (`dung0611`) | No1, No8, No9, No14, No15, No16: đăng nhập/phân quyền, tài khoản và bạn đọc, đăng ký/kích hoạt email, quên/reset mật khẩu, hồ sơ; Batch xóa tài khoản chưa kích hoạt (NC); tích hợp điều hướng Home; review phần C. |
+| **B — Dương Văn Tài** | No2–7, No10, No17: thể loại, kho sách, sửa bạn đọc, tra cứu sách; NC popup chi tiết và xem ảnh bìa lớn ở No17; review phần A. |
+| **C — Nguyễn Thái An** | No11–13, No18: mượn/trả/gia hạn, lịch sử mượn, Sách của tôi; tổng quan hôm nay trên Home Admin; NC popup chi tiết ở No13; review phần B. |
+
+Đây là phạm vi phân công, không phải xác nhận hoàn thành. Yêu cầu BB/NC và mốc nộp giữ theo bảng chức năng bên dưới.
+
 | Người | Màn hình | Bắt buộc | Nâng cao | Mốc nộp |
 |---|---|---|---|---|
-| **A — Tài khoản & bạn đọc** | No1 Login + Home (đăng nhập gộp, 2 trang chủ, quên mật khẩu) | 3 |  | T2: đăng nhập/đăng xuất, quyền, khung trang chủ; T4: quên mật khẩu |
+| **A — Phan Thanh Dũng — Tài khoản & bạn đọc** | No1 Login + Home (đăng nhập gộp, 2 trang chủ, quên mật khẩu) | 3 |  | T2: đăng nhập/đăng xuất, quyền, khung trang chủ; T4: quên mật khẩu |
 |  | No8 [Admin] Người dùng > tìm kiếm (khóa / mở khóa / xóa / reset mật khẩu) | 2 |  | T4 |
 |  | No9 [Admin] Người dùng > Đăng ký (thủ thư thêm bạn đọc, có mã SV / GV) | 1 |  | T4 |
 |  | No14 [User] Đăng ký + email kích hoạt | 2 |  | T4 |
@@ -68,7 +78,7 @@ Mốc trong bảng là **hạn nộp cộng dồn**. Dòng có T2/T4 chỉ yêu 
 |  | No16 [User] Hồ sơ | 2 |  | T5 |
 |  | *BATCH Xóa user chưa kích hoạt (cron)* |  | 1 | NC: T5 (tùy chọn) |
 | | **Cộng A** (tổng 12) | **11** | **1** | — |
-| **B — Kho sách, tra cứu & sửa bạn đọc** | No2 [Admin] Thể loại > tìm kiếm | 1 |  | T2 |
+| **B — Dương Văn Tài — Kho sách, tra cứu & sửa bạn đọc** | No2 [Admin] Thể loại > tìm kiếm | 1 |  | T2 |
 |  | No3 [Admin] Thể loại > Đăng ký | 1 |  | T2 |
 |  | No4 [Admin] Thể loại > Sửa | 1 |  | T4 |
 |  | No5 [Admin] Sách > tìm kiếm (đang mượn / còn lại tính từ phiếu mượn) | 2 |  | T4 |
@@ -77,7 +87,7 @@ Mốc trong bảng là **hạn nộp cộng dồn**. Dòng có T2/T4 chỉ yêu 
 |  | No10 [Admin] Người dùng > Sửa (dùng lại form No9 của A) | 1 |  | T5 |
 |  | No17 [User] Tra cứu sách (lọc còn sách, ngày dự kiến có lại) — **NC:** popup chi tiết, xem ảnh bìa lớn | 1 | 1 | BB: T5; NC: T5 (tùy chọn) |
 | | **Cộng B** (tổng 12) | **11** | **1** | — |
-| **C — Lưu thông (mượn / trả)** | No11 [Admin] Mượn sách (quy định theo loại bạn đọc, transaction FOR UPDATE, bước xác nhận) | 3 |  | T4 |
+| **C — Nguyễn Thái An — Lưu thông (mượn / trả)** | No11 [Admin] Mượn sách (quy định theo loại bạn đọc, transaction FOR UPDATE, bước xác nhận) | 3 |  | T4 |
 |  | No12 [Admin] Sổ cái mượn – trả (lọc quá hạn theo nhóm ngày, trả sách, gia hạn) | 3 |  | T4 |
 |  | No13 [Admin] Lịch sử mượn (theo sách / theo bạn đọc) — **NC:** popup chi tiết | 1 | 1 | BB: T2; NC: T5 (tùy chọn) |
 |  | No18 [User] Sách của tôi (đang mượn, tự gia hạn, lịch sử đã trả) | 2 |  | T5 |

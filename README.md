@@ -2,6 +2,16 @@
 
 Dự án gồm API PHP (`final-api`), giao diện Vue 3 (`final-frontend`) và MySQL (`database/`).
 
+## Thành viên và phân công — Nhóm 12
+
+| Thành viên | Phạm vi trách nhiệm |
+|---|---|
+| **A — Phan Thanh Dũng** (`dung0611`) | No1, No8, No9, No14, No15, No16: đăng nhập/phân quyền, tài khoản và bạn đọc, đăng ký/kích hoạt email, quên/reset mật khẩu, hồ sơ; Batch xóa tài khoản chưa kích hoạt (NC); tích hợp điều hướng Home; review phần C. |
+| **B — Dương Văn Tài** | No2–7, No10, No17: thể loại, kho sách, sửa bạn đọc, tra cứu sách; NC popup chi tiết và xem ảnh bìa lớn ở No17; review phần A. |
+| **C — Nguyễn Thái An** | No11–13, No18: mượn/trả/gia hạn, lịch sử mượn, Sách của tôi; tổng quan hôm nay trên Home Admin; NC popup chi tiết ở No13; review phần B. |
+
+Đây là phạm vi phân công, không phải xác nhận hoàn thành. Batch và các mục NC là tùy chọn theo [bảng phân công](assigne_list.md).
+
 ## T5 — kiểm tra tích hợp ngày 28/12/2026
 
 [PR #4](https://github.com/NguyenThaiAn2810/final_project-team_12-quan_ly_thu_vien/pull/4) đề nghị B review phần A trên nền `Dev` tại `9c4a348`. No10 và No17 của B đã có trong Dev. Sáu ca No11–12 chưa đạt trên cả Dev và A; No18 và Dashboard chờ C. Đây chưa phải nghiệm thu cả nhóm.
@@ -34,9 +44,9 @@ Theo dõi [issue #3](https://github.com/NguyenThaiAn2810/final_project-team_12-q
 
 ## Phạm vi ban đầu ở mốc T2
 - **Khung chung (A, B, C):** `final-api` (giữ khung starter + `db.php` hỗ trợ `db.local.php` + `auth.php`), `final-frontend` (Vue 3 + Vite + Router + `src/services/api.js` + `AppHeader.vue`) và SQL 6 bảng + dữ liệu mẫu (`database/schema.sql`, `database/seed.sql`).
-- **A (No1 phần T2):** Đăng nhập, đăng xuất, phân quyền phía PHP và khung trang chủ Admin / User.
-- **B (No2 & No3):** Tìm kiếm / xóa thể loại và thêm mới thể loại (3 bước Nhập → Xác nhận → Hoàn tất).
-- **C (No13 phần T2):** Lịch sử mượn theo sách hoặc theo bạn đọc từ dữ liệu mẫu.
+- **A — Phan Thanh Dũng (No1 phần T2):** Đăng nhập, đăng xuất, phân quyền phía PHP và khung trang chủ Admin / User.
+- **B — Dương Văn Tài (No2 & No3):** Tìm kiếm / xóa thể loại và thêm mới thể loại (3 bước Nhập → Xác nhận → Hoàn tất).
+- **C — Nguyễn Thái An (No13 phần T2):** Lịch sử mượn theo sách hoặc theo bạn đọc từ dữ liệu mẫu.
 
 ## Cấu trúc thư mục (T2)
 ```text
